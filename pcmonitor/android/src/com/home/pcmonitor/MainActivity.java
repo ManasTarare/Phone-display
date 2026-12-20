@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -22,24 +23,25 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.security.SecureRandom;
 
 /**
- * PC Monitor: finds the PC by itself (USB cable first, then the Wi-Fi beacon),
- * asks for the pairing code once, then shows the live stats full-screen.
+ * PC Monitor: finds the PC by itself (USB cable first, then the Wi-Fi beacon).
+ * The first time, it asks the PC for permission; you press Y on the PC. Then it shows the live stats.
  */
 public class MainActivity extends Activity {
     private static final int HTTP_PORT = 8765;
     private static final int BEACON_PORT = 8766;
     private static final String WAITING = "file:///android_asset/waiting.html";
 
-    private enum Screen { WAITING, PAIR, DASH }
+    private enum Screen { WAITING, ASKING, DENIED, DASH }
 
     private WebView web;
     private SharedPreferences prefs;
     private volatile boolean running;
     private volatile Screen screen = Screen.WAITING;
     private volatile String shownHost;     // PC the screen is about (null when waiting)
-    private volatile boolean recheck;      // set after a new code is typed
+    private volatile boolean askAgain;     // "Ask again" tapped after a refusal
     private Thread finder;
     private WifiManager.MulticastLock wifiLock;
 
@@ -48,6 +50,7 @@ public class MainActivity extends Activity {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getSharedPreferences("pcmonitor", MODE_PRIVATE);
+        if (prefs.getString("rid", "").isEmpty()) prefs.edit().putString("rid", randomId()).apply();
         web = new WebView(this);
         web.setBackgroundColor(0xFF0B0F14);
         WebSettings s = web.getSettings();
@@ -60,22 +63,28 @@ public class MainActivity extends Activity {
         web.loadUrl(WAITING);
     }
 
-    /** Called from the pairing page. */
+    /** Called from the "PC said no" page. */
     private class Bridge {
         @JavascriptInterface
-        public void saveCode(String code) {
-            prefs.edit().putString("code", normalize(code)).apply();
-            recheck = true;
-        }
+        public void retry() { askAgain = true; }
     }
 
-    static String normalize(String c) {
-        StringBuilder b = new StringBuilder();
-        if (c != null) for (char ch : c.toUpperCase().toCharArray()) if (Character.isLetterOrDigit(ch)) b.append(ch);
-        return b.toString();
+    private static String randomId() {
+        byte[] b = new byte[18];
+        new SecureRandom().nextBytes(b);
+        StringBuilder sb = new StringBuilder();
+        for (byte x : b) sb.append(String.format("%02x", x));
+        return sb.toString();
     }
 
-    private String code() { return prefs.getString("code", ""); }
+    private String token() { return prefs.getString("token", ""); }
+    private String rid() { return prefs.getString("rid", ""); }
+
+    private static String phoneName() {
+        String m = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER;
+        String model = Build.MODEL == null ? "Android phone" : Build.MODEL;
+        return model.toLowerCase().startsWith(m.toLowerCase()) ? model : (m.toUpperCase() + " " + model);
+    }
 
     @Override
     protected void onResume() {
@@ -130,20 +139,50 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Ask the PC whether our code is right: 200 = yes, 403 = wrong code, -1 = no answer. */
-    private int hello(String host) {
+    private static String enc(String s) {
+        try { return URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return ""; }
+    }
+
+    /** GET a small reply from the PC. Returns "<status>\n<body>", or null if no answer. */
+    private static String get(String host, String pathAndQuery) {
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL("http://" + host + ":" + HTTP_PORT + "/hello?k="
-                    + URLEncoder.encode(code(), "UTF-8")).openConnection();
+            c = (HttpURLConnection) new URL("http://" + host + ":" + HTTP_PORT + pathAndQuery).openConnection();
             c.setConnectTimeout(1500);
             c.setReadTimeout(1500);
-            return c.getResponseCode();
+            int code = c.getResponseCode();
+            InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+            String body = "";
+            if (in != null) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] b = new byte[1024];
+                int n;
+                while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                in.close();
+                body = out.toString("UTF-8");
+            }
+            return code + "\n" + body;
         } catch (Exception e) {
-            return -1;
+            return null;
         } finally {
             if (c != null) c.disconnect();
         }
+    }
+
+    private static int status(String reply) {
+        if (reply == null) return -1;
+        try { return Integer.parseInt(reply.substring(0, reply.indexOf('\n'))); } catch (Exception e) { return -1; }
+    }
+
+    /** Tiny JSON field reader, enough for {"state": "...", "token": "..."}. */
+    private static String field(String reply, String key) {
+        if (reply == null) return "";
+        String k = "\"" + key + "\"";
+        int i = reply.indexOf(k);
+        if (i < 0) return "";
+        int a = reply.indexOf('"', reply.indexOf(':', i + k.length()) + 1);
+        int b = reply.indexOf('"', a + 1);
+        return (a < 0 || b < 0) ? "" : reply.substring(a + 1, b);
     }
 
     private void findLoop() {
@@ -163,7 +202,7 @@ public class MainActivity extends Activity {
         while (running) {
             String found = null;
 
-            // 1) USB cable (adb reverse): works without Wi-Fi and needs no code
+            // 1) USB cable (adb reverse): works without Wi-Fi and needs no approval
             if (reachable("127.0.0.1", 300)) {
                 found = "127.0.0.1";
             } else if (udp != null) {
@@ -195,19 +234,43 @@ public class MainActivity extends Activity {
             misses = 0;
             ticks++;
             boolean changed = !found.equals(shownHost);
-            // Check the code when the PC changes, after a new code was typed,
-            // and every ~10 s on the dashboard (in case the PC's code was reset).
-            if (changed || recheck || screen == Screen.WAITING || (screen == Screen.DASH && ticks % 8 == 0)) {
-                recheck = false;
-                int r = hello(found);
+
+            if (screen == Screen.ASKING && !changed) {
+                // Waiting for Y/N on the PC
+                String r = get(found, "/pair/status?id=" + enc(rid()));
+                String st = field(r, "state");
+                if ("approved".equals(st)) {
+                    prefs.edit().putString("token", field(r, "token")).apply();
+                    showDash(found);
+                } else if ("denied".equals(st)) {
+                    showMessage(found, pcName, false);
+                } else if ("unknown".equals(st)) {
+                    ask(found, pcName);  // PC restarted or the request expired: ask again
+                }
+                sleep(700);
+                continue;
+            }
+            if (screen == Screen.DENIED && !changed) {
+                if (askAgain) { askAgain = false; ask(found, pcName); }
+                continue;
+            }
+            // Check our token when the PC changes, when waiting, and every ~10 s on the dashboard.
+            if (changed || screen == Screen.WAITING || (screen == Screen.DASH && ticks % 8 == 0)) {
+                int r = status(get(found, "/hello?k=" + enc(token())));
                 if (r == 200) {
                     if (changed || screen != Screen.DASH) showDash(found);
                 } else if (r == 403) {
-                    if (changed || screen != Screen.PAIR || !code().isEmpty()) showPair(found, pcName, !code().isEmpty());
+                    ask(found, pcName);
                 }
             }
         }
         if (udp != null) udp.close();
+    }
+
+    /** Send a pairing request; the PC window then asks "Allow? (Y/N)". */
+    private void ask(String host, String pcName) {
+        get(host, "/pair/request?id=" + enc(rid()) + "&name=" + enc(phoneName()));
+        showMessage(host, pcName, true);
     }
 
     private void showWaiting() {
@@ -216,22 +279,20 @@ public class MainActivity extends Activity {
         runOnUiThread(new Runnable() { public void run() { web.loadUrl(WAITING); } });
     }
 
-    private void showDash(final String host) {
+    private void showDash(String host) {
         shownHost = host;
         screen = Screen.DASH;
-        final String url;
-        try {
-            url = "http://" + host + ":" + HTTP_PORT + "/?k=" + URLEncoder.encode(code(), "UTF-8");
-        } catch (Exception e) { return; }
+        final String url = "http://" + host + ":" + HTTP_PORT + "/?k=" + enc(token());
         runOnUiThread(new Runnable() { public void run() { web.loadUrl(url); } });
     }
 
-    private void showPair(final String host, String name, boolean wrong) {
+    private void showMessage(String host, String pcName, boolean waiting) {
         shownHost = host;
-        screen = Screen.PAIR;
-        final String html = asset("pair.html")
-                .replace("{{NAME}}", esc(name))
-                .replace("{{WRONG}}", wrong ? "block" : "none");
+        screen = waiting ? Screen.ASKING : Screen.DENIED;
+        final String html = asset("approve.html")
+                .replace("{{NAME}}", esc(pcName))
+                .replace("{{WAITING}}", waiting ? "block" : "none")
+                .replace("{{DENIED}}", waiting ? "none" : "block");
         runOnUiThread(new Runnable() {
             public void run() { web.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "UTF-8", null); }
         });

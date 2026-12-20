@@ -1,6 +1,7 @@
 # Secrets: never publish these
 pcmonitor/key.txt
 pcmonitor/pair-code.txt
+pcmonitor/paired-phones.json
 *.keystore
 *.jks
 

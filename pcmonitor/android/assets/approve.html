@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0f14; color: #9aa7b2; font-family: Roboto, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; box-sizing: border-box; }
+  h1 { color: #dfe7ee; font-weight: 400; font-size: 22px; margin: 16px 0 8px; }
+  p { margin: 5px 0; font-size: 15px; }
+  b { color: #2ef2ff; font-weight: 500; }
+  kbd { display: inline-block; background: #2ef2ff; color: #0b0f14; border-radius: 6px; padding: 1px 9px;
+    font: 600 16px Roboto, sans-serif; }
+  .ring { width: 54px; height: 54px; margin: 0 auto; border-radius: 50%;
+    border: 3px solid #1c252e; border-top-color: #2ef2ff; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .x { font-size: 46px; color: #ff6b6b; line-height: 1; }
+  button { margin-top: 18px; font-size: 17px; padding: 12px 24px; border: 0; border-radius: 10px;
+    background: #2ef2ff; color: #0b0f14; font-weight: 500; }
+  #waiting { display: {{WAITING}}; }
+  #denied { display: {{DENIED}}; }
+</style>
+</head>
+<body>
+<div id="waiting">
+  <div class="ring"></div>
+  <h1>Found <b>{{NAME}}</b></h1>
+  <p>Look at the PC Monitor window on your PC</p>
+  <p>and press <kbd>Y</kbd> then <kbd>Enter</kbd> to allow this phone.</p>
+</div>
+<div id="denied">
+  <div class="x">&#10005;</div>
+  <h1>The PC said no</h1>
+  <p><b>{{NAME}}</b> refused this phone.</p>
+  <button onclick="window.PCMonitor.retry(); this.textContent='Asking again…'">Ask again</button>
+</div>
+</body>
+</html>

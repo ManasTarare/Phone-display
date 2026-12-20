@@ -26,7 +26,7 @@ No cloud. No account. No ads. A **tiny Android app** plus one Python script on y
 - 🚦 **Status at a glance**: *All good / Busy / Working hard / Running hot*
 - 🔍 **Finds your PC automatically** on Wi-Fi. No IP addresses to type.
 - 🔌 Works over **USB cable** too (no Wi-Fi needed)
-- 🔒 **Private**: stats never leave your network. A pairing code keeps other devices out.
+- 🔒 **Private**: stats never leave your network. New phones need your OK on the PC (press **Y**), like pairing a Bluetooth device.
 - 🪶 **Runs on old phones**: Android 8.0+, tested on a 2018 Oppo A5
 
 ---
@@ -46,15 +46,22 @@ Then open the `pcmonitor` folder:
 - Double-click **`Allow Wi-Fi (firewall).bat`** (once; click **Yes** on the Windows popup)
 - Double-click **`Start PC Monitor.bat`**
 
-A window shows your **pairing code**, like `2TKZ-UKXK`. Keep that window open.
+A **PC Monitor** window opens. Keep it open (close it to stop).
 
 ### 2. On your phone
 
 Download **`PC-Monitor.apk`** from **[Releases](https://github.com/ManasTarare/Phone-display/releases/latest)** and install it. (Android will ask you to allow installing from your browser or file manager.)
 
-### 3. Pair
+### 3. Pair (one time)
 
-Connect the phone to the **same Wi-Fi** as your PC, open **PC Monitor**, and type the code once. Done! 🎉
+Connect the phone to the **same Wi-Fi** as your PC and open **PC Monitor**. The PC window asks:
+
+```
+Phone "OPPO CPH1809" wants to connect.
+Allow it?  Type Y and press Enter (or N to refuse)
+```
+
+Press **Y** + **Enter**. Done! 🎉 The phone is remembered, with no codes or passwords.
 
 From now on: start the PC side, open the app, and it connects by itself.
 
@@ -66,7 +73,7 @@ From now on: start the PC side, open the app, and it connects by itself.
 
 1. On the phone, enable **Developer options → USB debugging**.
 2. Install [ADB](https://developer.android.com/tools/releases/platform-tools) on the PC (`winget install Google.PlatformTools`).
-3. Plug in the phone and run `Start PC Monitor.bat`. It links the phone automatically, with no pairing code needed.
+3. Plug in the phone and run `Start PC Monitor.bat`. It links the phone automatically, with no approval needed.
 
 ---
 
@@ -77,7 +84,7 @@ PC: server.py ──(every second: CPU, RAM, GPU, SSD, network, apps)──┐
       │                                                            │
       └── says "I'm here" on Wi-Fi (UDP 8766) ──► Phone app finds the PC
                                                       │
-          Phone app ◄──── HTTP 8765 (pairing code) ───┘  shows the dashboard
+          Phone app ◄──── HTTP 8765 (approved token) ─┘  shows the dashboard
 ```
 
 - **`pcmonitor/server.py`**: reads stats with [`psutil`](https://github.com/giampaolo/psutil) and `nvidia-smi`, serves them on port 8765.
@@ -113,7 +120,9 @@ The APK appears as `pcmonitor/PC-Monitor.apk`.
 | Problem | Fix |
 |---|---|
 | App says *"Looking for your PC…"* forever | Same Wi-Fi? Ran **Allow Wi-Fi (firewall).bat**? Some guest / office networks block devices from seeing each other, so use USB mode. |
-| *"That code didn't work"* | Type the code from the PC Monitor window. Lost it? Delete `pcmonitor/pair-code.txt` and restart to get a new one. |
+| No *"Allow it?"* question on the PC | Click into the PC Monitor window, then reopen the app on the phone. |
+| Pressed **N** by mistake | Tap **Ask again** on the phone. |
+| Forget all paired phones | Delete `pcmonitor/paired-phones.json` and restart PC Monitor. |
 | GPU shows *Idle* | GPU stats need an NVIDIA GPU (`nvidia-smi`). Other GPUs are on the roadmap. |
 | `Port 8765 is busy` | PC Monitor is already running in another window. |
 

@@ -4,12 +4,14 @@ Run:   python server.py               Wi-Fi + USB (default)
        python server.py --usb-only    only reachable through a USB cable (adb reverse)
        python server.py --name "Gaming PC"   name shown on the phone
 
-The first run creates a pairing code (pair-code.txt). Type it into the phone app once.
+Pairing: the first time a phone opens the app, this window asks "Allow? (Y/N)".
+Press Y and that phone is remembered (paired-phones.json). Delete that file to forget all phones.
 """
 import hmac
 import json
 import os
 import platform
+import re
 import secrets
 import socket
 import subprocess
@@ -29,7 +31,7 @@ BEACON_PORT = 8766
 HERE = os.path.dirname(os.path.abspath(__file__))
 IS_WIN = os.name == "nt"
 NO_WINDOW = 0x08000000 if IS_WIN else 0
-CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L, easy to type
+PAIRED_FILE = os.path.join(HERE, "paired-phones.json")
 
 
 def arg(flag, default=None):
@@ -40,28 +42,111 @@ def arg(flag, default=None):
     return default
 
 
-def norm_code(c):
-    return "".join(ch for ch in (c or "").upper() if ch.isalnum())
-
-
-def load_code():
-    """The pairing code, made once and kept in pair-code.txt. Delete the file to make a new one."""
-    path = os.path.join(HERE, "pair-code.txt")
-    try:
-        with open(path) as f:
-            c = norm_code(f.read())
-            if len(c) >= 8:
-                return c
-    except OSError:
-        pass
-    c = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
-    with open(path, "w") as f:
-        f.write(c)
-    return c
-
-
-CODE = load_code()
 NAME = arg("--name") or socket.gethostname()
+
+
+# ---------------------------------------------------------------- pairing ----
+class Pairing:
+    """Phones ask to pair; the person at the PC presses Y or N. Approved phones get a long random token."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.pending = {}   # request id -> {"name", "ip", "t", "state", "token"}
+        self.asking = None  # request id currently shown in the window
+        try:
+            with open(PAIRED_FILE) as f:
+                self.phones = json.load(f)  # token -> {"name", "since"}
+        except (OSError, ValueError):
+            self.phones = {}
+
+    def save(self):
+        with open(PAIRED_FILE, "w") as f:
+            json.dump(self.phones, f, indent=1)
+
+    def is_paired(self, token):
+        if not token:
+            return False
+        with self.lock:
+            return any(hmac.compare_digest(token, t) for t in self.phones)
+
+    def request(self, rid, name, ip):
+        now = time.time()
+        with self.lock:
+            for k in [k for k, v in self.pending.items() if now - v["t"] > 180]:
+                del self.pending[k]
+            if rid not in self.pending:
+                if len(self.pending) >= 3:
+                    return False  # don't let anyone flood the window
+                self.pending[rid] = {"name": name, "ip": ip, "t": now, "state": "pending", "token": None}
+        self.ask_next()
+        return True
+
+    def status(self, rid):
+        with self.lock:
+            p = self.pending.get(rid)
+            if not p:
+                return {"state": "unknown"}
+            p["t"] = time.time()  # phone is still waiting
+            if p["state"] == "approved":
+                del self.pending[rid]
+                return {"state": "approved", "token": p["token"]}
+            if p["state"] == "denied":
+                del self.pending[rid]
+                return {"state": "denied"}
+            return {"state": "pending"}
+
+    def ask_next(self):
+        with self.lock:
+            if self.asking in self.pending and self.pending[self.asking]["state"] == "pending":
+                return
+            self.asking = next((k for k, v in self.pending.items() if v["state"] == "pending"), None)
+            if not self.asking:
+                return
+            p = self.pending[self.asking]
+        print("\a")
+        print("  ==========================================")
+        print(f"  Phone \"{p['name']}\" ({p['ip']}) wants to connect.")
+        print("  Allow it?  Type Y and press Enter (or N to refuse)")
+        print("  ==========================================")
+        sys.stdout.flush()
+
+    def answer(self, yes):
+        with self.lock:
+            rid = self.asking
+            p = self.pending.get(rid) if rid else None
+            if not p or p["state"] != "pending":
+                return False
+            if yes:
+                token = secrets.token_urlsafe(24)
+                p["state"], p["token"] = "approved", token
+                self.phones[token] = {"name": p["name"], "since": time.strftime("%Y-%m-%d %H:%M")}
+                self.save()
+            else:
+                p["state"] = "denied"
+            self.asking = None
+            name = p["name"]
+        print(f"  {'Allowed' if yes else 'Refused'}: {name}\n")
+        sys.stdout.flush()
+        self.ask_next()
+        return True
+
+
+pairing = Pairing()
+
+
+def console():
+    """Reads Y / N typed in the PC Monitor window."""
+    while True:
+        try:
+            line = input().strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return
+        if line in ("y", "yes"):
+            if not pairing.answer(True):
+                print("  No phone is waiting to connect.")
+        elif line in ("n", "no"):
+            if not pairing.answer(False):
+                print("  No phone is waiting to connect.")
 
 state = {"ready": False}
 lock = threading.Lock()
@@ -215,9 +300,7 @@ def sampler():
         tick += 1
 
 
-# Simple brute-force guard: after 5 wrong codes, that device waits a minute.
-fails = {}
-fails_lock = threading.Lock()
+RID_OK = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -229,36 +312,38 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def q(self, key):
+        return parse_qs(urlsplit(self.path).query).get(key, [""])[0]
+
     def allowed(self):
-        """USB (localhost) is always allowed; Wi-Fi devices need the pairing code."""
-        ip = self.client_address[0]
-        if ip in ("127.0.0.1", "::1"):
+        """USB (localhost) is always allowed; Wi-Fi phones need a token you approved."""
+        if self.client_address[0] in ("127.0.0.1", "::1"):
             return True
-        now = time.time()
-        with fails_lock:
-            n, since = fails.get(ip, (0, now))
-            if n >= 5 and now - since < 60:
-                return False
-        given = norm_code(parse_qs(urlsplit(self.path).query).get("k", [""])[0])
-        if hmac.compare_digest(given, CODE):
-            with fails_lock:
-                fails.pop(ip, None)
-            return True
-        with fails_lock:
-            n, since = fails.get(ip, (0, now))
-            if now - since >= 60:
-                n, since = 0, now
-            fails[ip] = (n + 1, since)
-        return False
+        return pairing.is_paired(self.q("k"))
+
+    def _json(self, code, obj):
+        self._send(code, json.dumps(obj).encode(), "application/json")
 
     def do_GET(self):
         path = urlsplit(self.path).path
-        if path == "/hello":  # lets the app check the code without loading the page
+        if path == "/hello":  # lets the app check its token without loading the page
             ok = self.allowed()
-            self._send(200 if ok else 403, json.dumps({"name": NAME, "ok": ok}).encode(), "application/json")
+            self._json(200 if ok else 403, {"name": NAME, "ok": ok})
+            return
+        if path == "/pair/request":  # phone asks to be approved
+            rid, name = self.q("id"), self.q("name").strip()[:40] or "Unknown phone"
+            if not RID_OK.match(rid):
+                self._json(400, {"error": "bad id"})
+                return
+            ok = pairing.request(rid, name, self.client_address[0])
+            self._json(200 if ok else 429, {"ok": ok})
+            return
+        if path == "/pair/status":  # phone waits for the answer
+            rid = self.q("id")
+            self._json(200, pairing.status(rid) if RID_OK.match(rid) else {"state": "unknown"})
             return
         if not self.allowed():
-            self._send(403, b"Wrong or missing pairing code.", "text/plain")
+            self._send(403, b"This phone is not paired.", "text/plain")
             return
         if path == "/api":
             with lock:
@@ -314,17 +399,22 @@ if __name__ == "__main__":
         srv = ThreadingHTTPServer((host, PORT), Handler)
     except OSError:
         sys.exit(f"Port {PORT} is busy. Is PC Monitor already running?")
-    pretty = CODE[:4] + "-" + CODE[4:]
     print("")
     print("  PC Monitor is running  -  " + NAME)
     print("  ------------------------------------------")
     if wifi:
-        print(f"  Pairing code:  {pretty}")
-        print("  Open the PC Monitor app on your phone (same Wi-Fi) and type this code once.")
         print(f"  PC address:    {lan_ip()}:{PORT}")
+        n = len(pairing.phones)
+        print(f"  Paired phones: {n}" + ("" if n else "  (open the app on your phone; it will ask here)"))
     else:
         print("  USB-only mode: plug in the phone, then open the app.")
     print("")
     print("  Keep this window open. Close it to stop.")
     sys.stdout.flush()
-    srv.serve_forever()
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        console()  # Y / N answers to pairing requests
+        while True:  # input closed (e.g. run in background): keep serving
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        pass
