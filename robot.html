@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Robo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hint { position: fixed; left: 0; right: 0; bottom: 14px; text-align: center;
+    color: #6a8a90; font: 14px sans-serif; transition: opacity 1.5s; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">tap me &middot; hold to pet &middot; swipe to change colour &middot; shake me!</div>
+<script>
+/* Robo face - written for old Chrome (v68+) on Android 8: plain ES5-ish, canvas only. */
+var cv = document.getElementById('c');
+var ctx = cv.getContext('2d');
+var hint = document.getElementById('hint');
+var W, H, dpr;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+var COLORS = ['#2ef2ff', '#5dff7a', '#ffb52e', '#ff5ca8', '#b38cff', '#ffffff'];
+var ci = 0;
+try { ci = parseInt(localStorage.getItem('robo-color') || '0', 10) % COLORS.length; } catch (e) {}
+
+function now() { return Date.now(); }
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+var BASE = { w: 1, h: 1, happy: 0, angry: 0, sad: 0, sleepy: 0, cur: 0, dizzy: 0 };
+var MOODS = {
+  neutral: {},
+  happy: { w: 1.05, happy: 1 },
+  love: { w: 1.05, happy: 1 },
+  surprised: { w: 1.12, h: 1.22 },
+  angry: { h: 0.9, angry: 1 },
+  sad: { h: 0.95, sad: 1 },
+  sleepy: { sleepy: 0.5 },
+  sleep: { h: 0.06 },
+  curiousL: { cur: -1 },
+  curiousR: { cur: 1 },
+  squint: { h: 0.5 },
+  dizzy: { dizzy: 1 }
+};
+function target(m) {
+  var t = {}, k, src = MOODS[m] || {};
+  for (k in BASE) t[k] = (k in src) ? src[k] : BASE[k];
+  return t;
+}
+
+var T0 = now();
+var S = {
+  lx: 0, ly: 0, tx: 0, ty: 0,
+  p: target('neutral'),
+  mood: 'neutral', moodUntil: 0,
+  blinkStart: -1, blinkDouble: false, nextBlink: T0 + 2500,
+  nextLook: T0 + 1200, nextQuirk: T0 + rnd(8000, 15000),
+  lastInput: T0, lastTilt: 0,
+  down: false, downX: 0, downY: 0, downT: 0, held: false, holdTimer: null,
+  taps: [], bounce: 0, angle: 0,
+  z: [], hearts: [], lastZ: 0, lastHeart: 0,
+  colorFlash: 0
+};
+
+function setMood(m, ms) {
+  S.mood = m;
+  S.moodUntil = now() + (ms || 2000);
+}
+
+/* ---------- sound (tiny beeps, made on the fly) ---------- */
+var AC = null, soundOn = true;
+function audio() {
+  if (!AC) {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (C) AC = new C();
+  }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function beep(f1, f2, dur, type, vol, delay) {
+  if (!soundOn) return;
+  var a = audio(); if (!a) return;
+  var t = a.currentTime + (delay || 0);
+  var o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(f1, t);
+  o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+var SFX = {
+  happy: function () { beep(600, 1200, 0.12, 'sine'); beep(900, 1500, 0.12, 'sine', 0.07, 0.13); },
+  surprised: function () { beep(400, 1100, 0.18, 'triangle'); },
+  love: function () { beep(500, 700, 0.25, 'triangle', 0.06); beep(700, 900, 0.25, 'triangle', 0.05, 0.25); },
+  angry: function () { beep(200, 120, 0.2, 'sawtooth', 0.05); beep(180, 100, 0.25, 'sawtooth', 0.05, 0.22); },
+  wake: function () { beep(300, 500, 0.15, 'sine'); beep(500, 800, 0.15, 'sine', 0.08, 0.16); beep(800, 1300, 0.15, 'sine', 0.08, 0.32); },
+  dizzy: function () { for (var i = 0; i < 5; i++) beep(i % 2 ? 500 : 800, i % 2 ? 800 : 500, 0.12, 'sine', 0.05, i * 0.12); },
+  color: function () { beep(1000, 1600, 0.08, 'square', 0.03); },
+  purr: function () { beep(90, 110, 0.35, 'triangle', 0.05); }
+};
+
+/* ---------- input ---------- */
+function goFullscreen() {
+  var d = document.documentElement;
+  var f = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (f && !document.fullscreenElement && !document.webkitFullscreenElement) {
+    try { f.call(d); } catch (e) {}
+  }
+}
+function lookAt(x, y) {
+  S.tx = clamp((x / W - 0.5) * 2.4, -1, 1);
+  S.ty = clamp((y / H - 0.5) * 2.4, -1, 1);
+}
+function wakeIfAsleep() {
+  if (S.mood === 'sleep' || S.mood === 'sleepy') {
+    setMood('surprised', 900);
+    SFX.wake();
+    setTimeout(function () { setMood('happy', 1800); }, 900);
+    return true;
+  }
+  return false;
+}
+
+cv.addEventListener('pointerdown', function (e) {
+  audio(); goFullscreen();
+  hint.style.opacity = '0';
+  S.down = true; S.held = false;
+  S.downX = e.clientX; S.downY = e.clientY; S.downT = now();
+  S.lastInput = now();
+  lookAt(e.clientX, e.clientY);
+  var woke = wakeIfAsleep();
+  clearTimeout(S.holdTimer);
+  S.holdTimer = setTimeout(function () {
+    if (!S.down) return;
+    S.held = true;
+    setMood('love', 100000);
+    SFX.love();
+  }, woke ? 1500 : 650);
+});
+cv.addEventListener('pointermove', function (e) {
+  if (!S.down) return;
+  S.lastInput = now();
+  lookAt(e.clientX, e.clientY);
+});
+function release(e) {
+  if (!S.down) return;
+  S.down = false;
+  clearTimeout(S.holdTimer);
+  var dx = e.clientX - S.downX, dy = e.clientY - S.downY, dt = now() - S.downT;
+  if (S.held) { setMood('happy', 2000); SFX.happy(); return; }
+  if (dt < 600 && (Math.abs(dx) > 90 || Math.abs(dy) > 90)) {
+    ci = (ci + (dx + dy > 0 ? 1 : COLORS.length - 1)) % COLORS.length;
+    try { localStorage.setItem('robo-color', String(ci)); } catch (er) {}
+    S.colorFlash = 1; S.bounce = 1;
+    setMood('surprised', 500); SFX.color();
+    return;
+  }
+  if (dt > 400) return;
+  // a tap
+  var t = now();
+  S.taps.push(t);
+  S.taps = S.taps.filter(function (x) { return t - x < 2500; });
+  S.bounce = 1;
+  if (S.mood === 'surprised' && S.moodUntil > t) return; // just woke up
+  if (S.taps.length >= 6) {
+    setMood('angry', 3000); SFX.angry(); S.taps = [];
+  } else {
+    var r = Math.random();
+    if (r < 0.55) { setMood('happy', rnd(1200, 2200)); SFX.happy(); }
+    else if (r < 0.85) { setMood('surprised', 900); SFX.surprised(); }
+    else { setMood('love', 2000); SFX.love(); }
+  }
+}
+cv.addEventListener('pointerup', release);
+cv.addEventListener('pointercancel', release);
+document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+// two-finger tap = sound on/off
+cv.addEventListener('touchstart', function (e) {
+  if (e.touches.length === 2) {
+    soundOn = !soundOn;
+    S.colorFlash = 1;
+    if (soundOn) beep(800, 1200, 0.1, 'sine');
+  }
+}, { passive: true });
+
+// tilt the phone = it looks that way
+var baseBeta = null, baseGamma = null;
+window.addEventListener('deviceorientation', function (e) {
+  if (e.gamma == null) return;
+  if (baseBeta === null) { baseBeta = e.beta; baseGamma = e.gamma; }
+  var landscape = W > H;
+  var gx = e.gamma - baseGamma, by = e.beta - baseBeta;
+  var hx = landscape ? by : gx, hy = landscape ? -gx : by;
+  if (Math.abs(hx) > 7 || Math.abs(hy) > 7) {
+    S.lastTilt = now();
+    if (!S.down) { S.tx = clamp(hx / 25, -1, 1); S.ty = clamp(hy / 25, -1, 1); }
+  }
+  // slowly re-centre the baseline so it doesn't stay looking sideways forever
+  baseBeta += (e.beta - baseBeta) * 0.004;
+  baseGamma += (e.gamma - baseGamma) * 0.004;
+});
+
+// shake = dizzy
+var shakeHits = 0, lastShake = 0;
+window.addEventListener('devicemotion', function (e) {
+  var a = e.acceleration;
+  if (!a || a.x == null) return;
+  var m = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+  var t = now();
+  if (m > 14) {
+    if (t - lastShake > 120) { shakeHits++; lastShake = t; }
+    if (shakeHits >= 4 && S.mood !== 'dizzy') {
+      S.lastInput = t; setMood('dizzy', 3500); SFX.dizzy();
+      setTimeout(function () { setMood('sad', 1500); }, 3500);
+    }
+  }
+  if (t - lastShake > 800) shakeHits = 0;
+});
+
+/* ---------- behaviour ---------- */
+function think(t) {
+  var idle = t - S.lastInput;
+  var hr = new Date().getHours();
+  var night = hr >= 23 || hr < 6;
+  if (S.moodUntil < t) {
+    var base = 'neutral';
+    if (idle > (night ? 20000 : 90000)) base = 'sleep';
+    else if (idle > (night ? 8000 : 45000)) base = 'sleepy';
+    if (S.mood !== base) {
+      S.mood = base;
+      if (base === 'sleep') { S.tx = 0; S.ty = 0.3; }
+    }
+    S.moodUntil = t;
+  }
+  var asleep = S.mood === 'sleep';
+
+  // wandering eyes
+  if (!asleep && !S.down && t > S.nextLook && t - S.lastTilt > 1500) {
+    if (Math.random() < 0.35) { S.tx = 0; S.ty = 0; }
+    else { S.tx = rnd(-1, 1); S.ty = rnd(-0.6, 0.6); }
+    S.nextLook = t + (S.mood === 'sleepy' ? rnd(3000, 6000) : rnd(700, 3500));
+  }
+
+  // little random quirks so it feels alive
+  if (!asleep && S.mood === 'neutral' && t > S.nextQuirk) {
+    var q = Math.random();
+    if (q < 0.3) setMood(S.tx < 0 ? 'curiousL' : 'curiousR', rnd(1200, 2200));
+    else if (q < 0.5) { setMood('happy', 1200); }
+    else if (q < 0.65) setMood('squint', 1200);
+    else if (q < 0.75) setMood('surprised', 600);
+    else { S.blinkStart = t; S.blinkDouble = true; }
+    S.nextQuirk = t + rnd(7000, 16000);
+  }
+
+  // blinking
+  if (!asleep && S.mood !== 'dizzy' && S.blinkStart < 0 && t > S.nextBlink) {
+    S.blinkStart = t;
+    S.blinkDouble = Math.random() < 0.2;
+  }
+  var open = 1;
+  if (S.blinkStart >= 0) {
+    var len = S.blinkDouble ? 380 : 180;
+    var k = (t - S.blinkStart) / 180;
+    if (t - S.blinkStart > len) {
+      S.blinkStart = -1;
+      S.nextBlink = t + rnd(1800, 5500);
+    } else {
+      k = k % 1;
+      open = Math.abs(1 - 2 * k);
+    }
+  }
+
+  // particles
+  if (asleep && t - S.lastZ > 1300) { S.lastZ = t; S.z.push({ t: t, x: rnd(-10, 10) }); }
+  if (S.mood === 'love' && t - S.lastHeart > 350) {
+    S.lastHeart = t;
+    S.hearts.push({ t: t, x: rnd(-1, 1), s: rnd(0.7, 1.3) });
+    if (S.down && S.held && Math.random() < 0.4) SFX.purr();
+  }
+  return open;
+}
+
+/* ---------- drawing ---------- */
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+function heart(x, y, s) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.3);
+  ctx.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
+  ctx.bezierCurveTo(x - s * 0.5, y + s * 0.6, x, y + s * 0.8, x, y + s);
+  ctx.bezierCurveTo(x, y + s * 0.8, x + s * 0.5, y + s * 0.6, x + s * 0.5, y + s * 0.3);
+  ctx.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3);
+  ctx.fill();
+}
+
+function drawEye(cx, cy, ew, eh, side, open, col) {
+  var p = S.p;
+  var scale = 1 + p.cur * side * 0.2 + S.lx * side * 0.06;
+  var w = ew * p.w * scale;
+  var fullH = eh * p.h * scale;
+  var h = Math.max(fullH * open, ew * 0.06);
+  var top = cy - h / 2;
+
+  if (p.dizzy > 0.5) {
+    // spinning spiral
+    ctx.strokeStyle = col; ctx.lineWidth = ew * 0.07; ctx.lineCap = 'round';
+    ctx.shadowColor = col; ctx.shadowBlur = 20;
+    ctx.beginPath();
+    var turns = 3, steps = 60, a0 = S.angle * side;
+    for (var i = 0; i <= steps; i++) {
+      var k = i / steps, a = a0 + k * turns * Math.PI * 2, rad = k * ew * 0.45;
+      var px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    return;
+  }
+
+  ctx.fillStyle = col;
+  ctx.shadowColor = col;
+  ctx.shadowBlur = 28;
+  rr(cx - w / 2, top, w, h, Math.min(w, h) * 0.3);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // eyelids, drawn in black over the eye
+  ctx.fillStyle = '#000';
+  var inner = cx - side * w / 2, outer = cx + side * w / 2, pad = 6;
+  if (p.happy > 0.01) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + h * 1.3 - p.happy * h * 0.8, w * 0.8, h * 0.78, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (p.angry > 0.01) {
+    ctx.beginPath();
+    ctx.moveTo(outer + side * pad, top - pad);
+    ctx.lineTo(inner - side * pad, top - pad);
+    ctx.lineTo(inner - side * pad, top + h * 0.62 * p.angry);
+    ctx.lineTo(outer + side * pad, top - pad + h * 0.05 * p.angry);
+    ctx.closePath(); ctx.fill();
+  }
+  if (p.sad > 0.01) {
+    ctx.beginPath();
+    ctx.moveTo(outer + side * pad, top - pad);
+    ctx.lineTo(inner - side * pad, top - pad);
+    ctx.lineTo(inner - side * pad, top + h * 0.05 * p.sad);
+    ctx.lineTo(outer + side * pad, top + h * 0.55 * p.sad);
+    ctx.closePath(); ctx.fill();
+  }
+  if (p.sleepy > 0.01) {
+    ctx.fillRect(cx - w / 2 - pad, top - pad, w + pad * 2, h * p.sleepy + pad);
+  }
+}
+
+function draw(t, open) {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  var col = COLORS[ci];
+
+  // ease look + shape
+  var asleep = S.mood === 'sleep';
+  var lk = S.down ? 0.35 : 0.22;
+  S.lx += (S.tx - S.lx) * lk;
+  S.ly += (S.ty - S.ly) * lk;
+  var goal = target(S.mood), k;
+  for (k in goal) S.p[k] += (goal[k] - S.p[k]) * (asleep ? 0.06 : 0.2);
+  S.bounce *= 0.9;
+  S.angle += 0.12;
+
+  var ew = Math.min(W * 0.27, H * 0.36);
+  var eh = ew * 1.25;
+  var gap = ew * 0.82;
+  var breathe = asleep ? Math.sin(t / 900) * ew * 0.04 : Math.sin(t / 1600) * ew * 0.015;
+  var hop = -Math.abs(Math.sin(S.bounce * Math.PI)) * ew * 0.12 * S.bounce;
+  var cx = W / 2 + S.lx * ew * 0.55;
+  var cy = H / 2 + S.ly * eh * 0.3 + breathe + hop;
+
+  drawEye(cx - gap, cy, ew, eh, -1, open, col);
+  drawEye(cx + gap, cy, ew, eh, 1, open, col);
+
+  // floating Zzz
+  ctx.fillStyle = col;
+  ctx.textAlign = 'center';
+  S.z = S.z.filter(function (z) { return t - z.t < 3500; });
+  S.z.forEach(function (z) {
+    var a = (t - z.t) / 3500;
+    ctx.globalAlpha = 1 - a;
+    ctx.font = 'bold ' + Math.round(ew * (0.18 + a * 0.2)) + 'px sans-serif';
+    ctx.fillText('z', W / 2 + gap * 1.6 + z.x + a * ew * 0.4, H / 2 - eh * 0.5 - a * eh * 0.7);
+  });
+  // hearts
+  ctx.fillStyle = '#ff5c8a';
+  S.hearts = S.hearts.filter(function (h) { return t - h.t < 2200; });
+  S.hearts.forEach(function (h) {
+    var a = (t - h.t) / 2200;
+    ctx.globalAlpha = 1 - a;
+    heart(W / 2 + h.x * gap * 1.8, H / 2 + eh * 0.2 - a * H * 0.55, ew * 0.22 * h.s);
+  });
+  ctx.globalAlpha = 1;
+
+  // quick colour ring when swiped / sound toggled
+  if (S.colorFlash > 0.02) {
+    ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.globalAlpha = S.colorFlash;
+    ctx.strokeRect(6, 6, W - 12, H - 12);
+    ctx.globalAlpha = 1;
+    S.colorFlash *= 0.92;
+  }
+  if (!soundOn) {
+    ctx.fillStyle = '#444'; ctx.font = '14px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText('sound off', W - 12, 22);
+  }
+}
+
+function frame() {
+  var t = now();
+  var open = think(t);
+  draw(t, open);
+  requestAnimationFrame(frame);
+}
+setTimeout(function () { hint.style.opacity = '0'; }, 7000);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

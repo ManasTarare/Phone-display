@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b0f14">
+<title>PC Monitor</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0f14; color: #dfe7ee;
+    font-family: Roboto, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { padding: 6px; display: flex; flex-direction: column; }
+  #top { display: flex; align-items: center; height: 22px; font-size: 12px; color: #7d8b97; padding: 0 4px; }
+  #top b { color: #dfe7ee; font-weight: 500; margin-right: 10px; }
+  #top .sp { flex: 1; }
+  #dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; margin-right: 6px; display: inline-block; }
+  #grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr;
+    grid-gap: 6px; min-height: 0; }
+  .card { background: #131a22; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column;
+    min-height: 0; min-width: 0; overflow: hidden; position: relative; }
+  .h { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #7d8b97;
+    display: flex; justify-content: space-between; }
+  .big { font-size: 30px; font-weight: 300; line-height: 1.15; margin-top: 2px; }
+  .big small { font-size: 13px; color: #7d8b97; margin-left: 3px; }
+  .sub { font-size: 11px; color: #9aa7b2; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub b { color: #dfe7ee; font-weight: 500; }
+  .bar { height: 5px; background: #222c36; border-radius: 3px; margin: 4px 0; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 3px; transition: width .6s, background .6s; }
+  canvas.spark { width: 100%; flex: 1; min-height: 18px; display: block; margin-top: 2px; }
+  #cores { display: flex; align-items: flex-end; height: 22px; margin-top: 3px; }
+  #cores i { flex: 1; margin-right: 2px; background: #2b8cff; border-radius: 1px; min-height: 2px; transition: height .5s; }
+  #apps { grid-column: span 2; }
+  #applist { flex: 1; overflow-y: auto; margin-top: 4px; font-size: 12px; }
+  .row { display: flex; align-items: center; padding: 3px 0; border-bottom: 1px solid #1c252e; }
+  .row .n { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row .n em { color: #7d8b97; font-style: normal; font-size: 10px; margin-left: 4px; }
+  .row .c { width: 52px; text-align: right; color: #9aa7b2; }
+  .row .m { width: 64px; text-align: right; color: #9aa7b2; }
+  .row .cb { width: 34px; height: 4px; background: #222c36; margin-left: 8px; border-radius: 2px; overflow: hidden; }
+  .row .cb i { display: block; height: 100%; background: #2b8cff; }
+  .two { display: flex; }
+  .two > div { flex: 1; min-width: 0; }
+  .arrow { font-size: 14px; }
+  #off { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(11,15,20,.93);
+    display: none; align-items: center; justify-content: center; text-align: center; flex-direction: column;
+    font-size: 15px; color: #9aa7b2; padding: 20px; }
+  #off b { color: #ff6b6b; font-size: 20px; font-weight: 500; display: block; margin-bottom: 8px; }
+  @media (orientation: portrait) {
+    body { height: auto; }
+    #grid { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: 150px; }
+    #apps { grid-column: span 2; grid-row: span 3; }
+  }
+</style>
+</head>
+<body>
+<div id="top"><span id="dot"></span><b id="host">PC</b><span id="cpuname"></span><span class="sp"></span><span id="clock"></span></div>
+<div id="grid">
+  <div class="card">
+    <div class="h"><span>CPU</span><span id="cpumhz"></span></div>
+    <div class="big" id="cpu">–<small>%</small></div>
+    <div id="cores"></div>
+    <canvas class="spark" id="sCpu"></canvas>
+  </div>
+  <div class="card">
+    <div class="h"><span>RAM</span><span id="ramtot"></span></div>
+    <div class="big" id="ram">–<small>%</small></div>
+    <div class="bar"><i id="ramBar"></i></div>
+    <div class="sub">Used <b id="ramUsed">–</b> &middot; Free <b id="ramFree">–</b></div>
+    <canvas class="spark" id="sRam"></canvas>
+  </div>
+  <div class="card">
+    <div class="h"><span>GPU</span><span id="gputemp"></span></div>
+    <div class="big" id="gpu">–<small>%</small></div>
+    <div class="sub" id="gpuname">–</div>
+    <div class="bar"><i id="vramBar"></i></div>
+    <div class="sub">VRAM <b id="vram">–</b> <span id="gpupow"></span></div>
+    <canvas class="spark" id="sGpu"></canvas>
+  </div>
+  <div class="card">
+    <div class="h"><span>SSD</span><span id="diskhealth"></span></div>
+    <div class="big" id="disk">–<small>%</small></div>
+    <div class="bar"><i id="diskBar"></i></div>
+    <div class="sub">Used <b id="diskUsed">–</b> &middot; Free <b id="diskFree">–</b></div>
+    <div class="sub">Read <b id="dRead">–</b> &middot; Write <b id="dWrite">–</b></div>
+    <canvas class="spark" id="sDisk"></canvas>
+  </div>
+  <div class="card">
+    <div class="h"><span>Network</span><span id="nettot"></span></div>
+    <div class="two">
+      <div><div class="sub"><span class="arrow" style="color:#3ddc84">&#8595;</span> Download</div><div class="big" style="font-size:18px;white-space:nowrap" id="down">–</div></div>
+      <div><div class="sub"><span class="arrow" style="color:#ffb52e">&#8593;</span> Upload</div><div class="big" style="font-size:18px;white-space:nowrap" id="up">–</div></div>
+    </div>
+    <div class="sub">Since boot: &#8595; <b id="recv">–</b> &middot; &#8593; <b id="sent">–</b></div>
+    <canvas class="spark" id="sNet"></canvas>
+  </div>
+  <div class="card">
+    <div class="h"><span>System</span><span id="health"></span></div>
+    <div class="big" style="font-size:22px" id="status">–</div>
+    <div class="sub">Battery <b id="bat">–</b></div>
+    <div class="sub">Up for <b id="uptime">–</b></div>
+    <div class="sub">Apps running <b id="procs">–</b></div>
+    <div class="sub" id="os" style="color:#56636e"></div>
+  </div>
+  <div class="card" id="apps">
+    <div class="h"><span>Top apps</span><span>CPU &nbsp;&nbsp;&nbsp;&nbsp; RAM &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+    <div id="applist"></div>
+  </div>
+</div>
+<div id="off"><div><b>PC not connected</b>Start the PC Monitor on your laptop.<br>USB: keep the cable plugged in.<br>Wi-Fi: phone and PC on the same network.<br><br>Retrying&hellip;</div></div>
+<script>
+function $(id) { return document.getElementById(id); }
+function gb(b) { return (b / 1073741824).toFixed(1) + ' GB'; }
+function size(b) {
+  if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+  if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+  if (b >= 1024) return (b / 1024).toFixed(0) + ' KB';
+  return Math.round(b) + ' B';
+}
+function speed(bps) {
+  if (bps >= 1048576) return (bps / 1048576).toFixed(1) + ' MB/s';
+  if (bps >= 1024) return (bps / 1024).toFixed(0) + ' KB/s';
+  return Math.round(bps) + ' B/s';
+}
+function loadColor(p) { return p < 60 ? '#3ddc84' : (p < 85 ? '#ffb52e' : '#ff6b6b'); }
+function setBar(id, p) { var e = $(id); e.style.width = Math.max(0, Math.min(100, p)) + '%'; e.style.background = loadColor(p); }
+function pct(id, v) { $(id).innerHTML = (v == null ? '–' : Math.round(v)) + '<small>%</small>'; $(id).style.color = v == null ? '' : loadColor(v); }
+
+var hist = { cpu: [], ram: [], gpu: [], disk: [], down: [], up: [] };
+var N = 60;
+function push(k, v) { hist[k].push(v); if (hist[k].length > N) hist[k].shift(); }
+function spark(id, series, colors, max) {
+  var c = $(id), w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  var r = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(w * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+  var x = c.getContext('2d');
+  x.setTransform(r, 0, 0, r, 0, 0);
+  x.clearRect(0, 0, w, h);
+  var m = max;
+  if (!m) { m = 1; series.forEach(function (s) { s.forEach(function (v) { if (v > m) m = v; }); }); }
+  series.forEach(function (s, si) {
+    if (s.length < 2) return;
+    x.beginPath();
+    for (var i = 0; i < s.length; i++) {
+      var px = w - (s.length - 1 - i) * (w / (N - 1)), py = h - 1 - (s[i] / m) * (h - 3);
+      if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+    }
+    x.strokeStyle = colors[si]; x.lineWidth = 1.5; x.stroke();
+    x.lineTo(w, h); x.lineTo(w - (s.length - 1) * (w / (N - 1)), h); x.closePath();
+    x.globalAlpha = 0.12; x.fillStyle = colors[si]; x.fill(); x.globalAlpha = 1;
+  });
+}
+
+function dur(s) {
+  var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return (d ? d + 'd ' : '') + h + 'h ' + m + 'm';
+}
+
+var coresBuilt = false;
+function render(d) {
+  var info = d.info;
+  $('host').textContent = info.host;
+  $('cpuname').textContent = info.cpu + ' · ' + info.cores + ' cores / ' + info.threads + ' threads';
+  $('os').textContent = info.os;
+
+  // CPU
+  pct('cpu', d.cpu.total);
+  $('cpumhz').textContent = d.cpu.mhz ? (d.cpu.mhz / 1000).toFixed(2) + ' GHz' : '';
+  if (!coresBuilt) { $('cores').innerHTML = d.cpu.cores.map(function () { return '<i></i>'; }).join(''); coresBuilt = true; }
+  var bars = $('cores').children;
+  d.cpu.cores.forEach(function (v, i) { if (bars[i]) { bars[i].style.height = Math.max(2, v) + '%'; bars[i].style.background = loadColor(v); } });
+  push('cpu', d.cpu.total);
+
+  // RAM
+  pct('ram', d.ram.percent); setBar('ramBar', d.ram.percent);
+  $('ramtot').textContent = gb(d.ram.total);
+  $('ramUsed').textContent = gb(d.ram.used); $('ramFree').textContent = gb(d.ram.free);
+  push('ram', d.ram.percent);
+
+  // GPU
+  var g = d.gpu;
+  if (g) {
+    pct('gpu', g.util);
+    $('gpuname').textContent = g.name.replace('NVIDIA GeForce ', '');
+    var vp = g.mem_total ? g.mem_used / g.mem_total * 100 : 0;
+    setBar('vramBar', vp);
+    $('vram').textContent = (g.mem_used / 1024).toFixed(1) + ' / ' + (g.mem_total / 1024).toFixed(1) + ' GB';
+    $('gputemp').textContent = g.temp != null ? Math.round(g.temp) + '°C' : '';
+    $('gputemp').style.color = g.temp >= 85 ? '#ff6b6b' : (g.temp >= 75 ? '#ffb52e' : '');
+    $('gpupow').textContent = g.power != null ? '· ' + Math.round(g.power) + ' W' : '';
+    push('gpu', g.util || 0);
+  } else {
+    $('gpu').innerHTML = 'Idle'; $('gpu').style.color = '#7d8b97';
+    $('gpuname').textContent = (info.gpus || []).join(' + ') || 'No GPU data';
+    $('vram').textContent = 'GPU asleep (saving power)';
+    push('gpu', 0);
+  }
+
+  // SSD (system drive first)
+  var dr = d.disk.drives[0];
+  if (dr) {
+    var dp = dr.used / dr.total * 100;
+    pct('disk', dp); setBar('diskBar', dp);
+    $('diskUsed').textContent = gb(dr.used); $('diskFree').textContent = gb(dr.free);
+  }
+  var dk = (info.disks || [])[0];
+  $('diskhealth').textContent = dk ? dk.health : '';
+  $('diskhealth').style.color = dk && dk.health !== 'Healthy' ? '#ff6b6b' : '#3ddc84';
+  $('dRead').textContent = speed(d.disk.read_bps); $('dWrite').textContent = speed(d.disk.write_bps);
+  push('disk', d.disk.read_bps + d.disk.write_bps);
+
+  // Network
+  $('down').textContent = speed(d.net.down_bps); $('up').textContent = speed(d.net.up_bps);
+  $('recv').textContent = size(d.net.recv_total); $('sent').textContent = size(d.net.sent_total);
+  push('down', d.net.down_bps); push('up', d.net.up_bps);
+
+  // System summary
+  var worst = Math.max(d.cpu.total, d.ram.percent, g && g.util ? g.util : 0);
+  var hot = g && g.temp >= 85;
+  var st = hot ? ['Running hot', '#ff6b6b'] : worst >= 85 ? ['Working hard', '#ff6b6b'] : worst >= 60 ? ['Busy', '#ffb52e'] : ['All good', '#3ddc84'];
+  $('status').textContent = st[0]; $('status').style.color = st[1];
+  $('bat').textContent = d.battery ? Math.round(d.battery.percent) + '% ' + (d.battery.plugged ? '⚡ charging' : 'on battery') : 'n/a';
+  $('uptime').textContent = dur(d.time - info.boot);
+  $('procs').textContent = d.proc_count + ' processes';
+
+  // Apps
+  var maxc = 1;
+  d.apps.forEach(function (a) { if (a.cpu > maxc) maxc = a.cpu; });
+  $('applist').innerHTML = d.apps.map(function (a) {
+    return '<div class="row"><span class="n">' + esc(a.name) + (a.count > 1 ? '<em>×' + a.count + '</em>' : '') +
+      '</span><span class="c">' + a.cpu.toFixed(1) + '%</span><span class="cb"><i style="width:' +
+      Math.min(100, a.cpu / maxc * 100) + '%;background:' + loadColor(a.cpu) + '"></i></span><span class="m">' + size(a.mem) + '</span></div>';
+  }).join('');
+
+  spark('sCpu', [hist.cpu], ['#2b8cff'], 100);
+  spark('sRam', [hist.ram], ['#b38cff'], 100);
+  spark('sGpu', [hist.gpu], ['#3ddc84'], 100);
+  spark('sDisk', [hist.disk], ['#ffb52e']);
+  spark('sNet', [hist.down, hist.up], ['#3ddc84', '#ffb52e']);
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+var fails = 0;
+function poll() {
+  fetch('/api' + location.search, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    fails = 0; $('off').style.display = 'none'; $('dot').style.background = '#3ddc84';
+    if (d.ready) render(d);
+  }).catch(function () {
+    fails++; $('dot').style.background = '#ff6b6b';
+    if (fails >= 3) $('off').style.display = 'flex';
+  }).then(function () { setTimeout(poll, 1000); });
+}
+function tickClock() {
+  var n = new Date();
+  $('clock').textContent = n.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+setInterval(tickClock, 10000); tickClock();
+document.body.addEventListener('click', function () {
+  var e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen;
+  if (f && !document.fullscreenElement && !document.webkitFullscreenElement) { try { f.call(e); } catch (x) {} }
+});
+poll();
+</script>
+</body>
+</html>

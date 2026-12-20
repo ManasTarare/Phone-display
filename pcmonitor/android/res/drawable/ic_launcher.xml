@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <!-- dark rounded square -->
+    <path android:fillColor="#131A22"
+        android:pathData="M10,2 h28 a8,8 0 0 1 8,8 v28 a8,8 0 0 1 -8,8 h-28 a8,8 0 0 1 -8,-8 v-28 a8,8 0 0 1 8,-8 z" />
+    <!-- monitor -->
+    <path android:fillColor="#00000000" android:strokeColor="#2EF2FF" android:strokeWidth="2.5"
+        android:pathData="M11,12 h26 a2,2 0 0 1 2,2 v15 a2,2 0 0 1 -2,2 h-26 a2,2 0 0 1 -2,-2 v-15 a2,2 0 0 1 2,-2 z" />
+    <path android:fillColor="#2EF2FF" android:pathData="M20,33 h8 v3 h4 v2.5 h-16 v-2.5 h4 z" />
+    <!-- pulse line -->
+    <path android:fillColor="#00000000" android:strokeColor="#3DDC84" android:strokeWidth="2.2"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M13,23 h5 l2.5,-5 l4,9 l2.5,-4 h7" />
+</vector>

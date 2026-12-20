@@ -1,0 +1,20 @@
+﻿# Apps removed from the Oppo A5 on 2026-12-17 (for user 0 only; still in the system image).
+# To restore one, plug in the phone and run:
+#   adb shell cmd package install-existing <package-name>
+com.coloros.avastofferwall
+com.facebook.system
+com.facebook.appmanager
+com.facebook.services
+com.coloros.gamespace
+com.nearme.statistics.rom
+com.coloros.operationtips
+com.oppo.operationManual
+com.coloros.pictorial
+com.oppoex.afterservice
+com.oppo.partnerbrowsercustomizations
+com.android.browser
+com.google.android.music
+com.google.android.videos
+com.coloros.childrenspace
+com.coloros.smartdrive
+

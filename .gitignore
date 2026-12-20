@@ -1,0 +1,15 @@
+# Secrets: never publish these
+pcmonitor/key.txt
+*.keystore
+*.jks
+
+# Built app (it contains your secret key) and build output
+*.apk
+*.apk.idsig
+pcmonitor/android/build/
+
+# Python / OS junk
+__pycache__/
+*.pyc
+Thumbs.db
+desktop.ini
