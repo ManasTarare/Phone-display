@@ -1,9 +1,10 @@
 # Secrets: never publish these
 pcmonitor/key.txt
+pcmonitor/pair-code.txt
 *.keystore
 *.jks
 
-# Built app (it contains your secret key) and build output
+# Built app and build output (publish the APK in GitHub Releases instead)
 *.apk
 *.apk.idsig
 pcmonitor/android/build/

@@ -1,0 +1,27 @@
+﻿# Bloatware removed from an Oppo A5 (CPH1809, ColorOS 5.2, Android 8.1) to free RAM.
+# Removed "for user 0" only: the apps stay in the system image and can be restored.
+#
+# Remove one:   adb shell pm uninstall -k --user 0 <package-name>
+# Restore one:  adb shell cmd package install-existing <package-name>
+#
+# Ads / promos
+com.coloros.avastofferwall
+com.coloros.pictorial
+com.coloros.operationtips
+com.oppo.operationManual
+# Facebook background services (installed even without Facebook)
+com.facebook.system
+com.facebook.appmanager
+com.facebook.services
+# Tracking
+com.nearme.statistics.rom
+# Dead or duplicate apps
+com.google.android.music
+com.google.android.videos
+com.android.browser
+com.oppo.partnerbrowsercustomizations
+# Rarely used extras
+com.coloros.gamespace
+com.coloros.childrenspace
+com.coloros.smartdrive
+com.oppoex.afterservice

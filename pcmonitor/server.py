@@ -1,14 +1,16 @@
-"""PC Monitor server: collects live stats from this PC and serves them to the phone.
+"""PC Monitor server: collects live stats from this PC and serves them to the phone app.
 
-Run:   python server.py            (USB mode: only reachable via `adb reverse`)
-       python server.py --wifi     (also reachable from other devices on your Wi-Fi)
-Then on the phone open http://localhost:8765 (USB) or http://<pc-ip>:8765 (Wi-Fi).
+Run:   python server.py               Wi-Fi + USB (default)
+       python server.py --usb-only    only reachable through a USB cable (adb reverse)
+       python server.py --name "Gaming PC"   name shown on the phone
+
+The first run creates a pairing code (pair-code.txt). Type it into the phone app once.
 """
 import hmac
 import json
 import os
-import secrets
 import platform
+import secrets
 import socket
 import subprocess
 import sys
@@ -17,30 +19,49 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-import psutil
+try:
+    import psutil
+except ImportError:
+    sys.exit("psutil is missing. Install it with:  python -m pip install psutil")
 
 PORT = 8765
+BEACON_PORT = 8766
 HERE = os.path.dirname(os.path.abspath(__file__))
+IS_WIN = os.name == "nt"
+NO_WINDOW = 0x08000000 if IS_WIN else 0
+CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L, easy to type
 
 
-def load_key():
-    """A secret key for Wi-Fi access, made once and kept in key.txt so the phone's bookmark keeps working."""
-    path = os.path.join(HERE, "key.txt")
+def arg(flag, default=None):
+    if flag in sys.argv:
+        i = sys.argv.index(flag)
+        if i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return default
+
+
+def norm_code(c):
+    return "".join(ch for ch in (c or "").upper() if ch.isalnum())
+
+
+def load_code():
+    """The pairing code, made once and kept in pair-code.txt. Delete the file to make a new one."""
+    path = os.path.join(HERE, "pair-code.txt")
     try:
         with open(path) as f:
-            k = f.read().strip()
-            if k:
-                return k
+            c = norm_code(f.read())
+            if len(c) >= 8:
+                return c
     except OSError:
         pass
-    k = secrets.token_urlsafe(8)
+    c = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
     with open(path, "w") as f:
-        f.write(k)
-    return k
+        f.write(c)
+    return c
 
 
-KEY = load_key()
-NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+CODE = load_code()
+NAME = arg("--name") or socket.gethostname()
 
 state = {"ready": False}
 lock = threading.Lock()
@@ -54,32 +75,34 @@ def run(cmd, timeout=5):
         return ""
 
 
+def ps(command):
+    return run(["powershell", "-NoProfile", "-Command", command]) if IS_WIN else ""
+
+
 def static_info():
     """Things that don't change: names of CPU, GPU, disk, etc."""
-    info = {
-        "host": socket.gethostname(),
+    cpu = ps("(Get-CimInstance Win32_Processor).Name") or platform.processor() or platform.machine()
+    gpus = [g for g in ps("(Get-CimInstance Win32_VideoController).Name").splitlines() if g]
+    disks = []
+    for line in ps("Get-PhysicalDisk | ForEach-Object { $_.FriendlyName + '|' + $_.MediaType + '|' + $_.HealthStatus }").splitlines():
+        parts = line.split("|")
+        if len(parts) == 3:
+            disks.append({"name": parts[0].strip(), "type": parts[1], "health": parts[2]})
+    return {
+        "host": NAME,
         "os": f"{platform.system()} {platform.release()} ({platform.version()})",
-        "cpu": run(["powershell", "-NoProfile", "-Command",
-                    "(Get-CimInstance Win32_Processor).Name"]) or platform.processor(),
+        "cpu": cpu,
         "cores": psutil.cpu_count(logical=False),
         "threads": psutil.cpu_count(logical=True),
         "ram_total": psutil.virtual_memory().total,
         "boot": psutil.boot_time(),
-        "gpus": [g for g in run(["powershell", "-NoProfile", "-Command",
-                                 "(Get-CimInstance Win32_VideoController).Name"]).splitlines() if g],
-        "disk": run(["powershell", "-NoProfile", "-Command",
-                     "Get-PhysicalDisk | ForEach-Object { $_.FriendlyName + '|' + $_.MediaType + '|' + $_.HealthStatus }"]),
+        "gpus": gpus,
+        "disks": disks,
     }
-    disks = []
-    for line in info.pop("disk").splitlines():
-        parts = line.split("|")
-        if len(parts) == 3:
-            disks.append({"name": parts[0].strip(), "type": parts[1], "health": parts[2]})
-    info["disks"] = disks
-    return info
 
 
 def nvidia():
+    """NVIDIA GPU stats, if nvidia-smi is available. Other GPUs show as 'idle / no data'."""
     out = run(["nvidia-smi",
                "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,fan.speed",
                "--format=csv,noheader,nounits"], timeout=4)
@@ -135,7 +158,7 @@ def sampler():
     net0 = psutil.net_io_counters()
     disk0 = psutil.disk_io_counters()
     t0 = time.time()
-    gpu = None
+    gpu, apps, nproc = None, [], 0
     tick = 0
     while True:
         time.sleep(1)
@@ -146,7 +169,10 @@ def sampler():
         sw = psutil.swap_memory()
         net = psutil.net_io_counters()
         dio = psutil.disk_io_counters()
-        freq = psutil.cpu_freq()
+        try:
+            freq = psutil.cpu_freq()
+        except Exception:
+            freq = None
         if tick % 2 == 0:
             gpu = nvidia()
             apps, nproc = top_apps(procs_cache, n_cpu)
@@ -159,7 +185,10 @@ def sampler():
                 drives.append({"mount": part.mountpoint, "total": u.total, "used": u.used, "free": u.free})
             except OSError:
                 pass
-        bat = psutil.sensors_battery()
+        try:
+            bat = psutil.sensors_battery()
+        except Exception:
+            bat = None
         snap = {
             "ready": True,
             "time": t,
@@ -186,6 +215,11 @@ def sampler():
         tick += 1
 
 
+# Simple brute-force guard: after 5 wrong codes, that device waits a minute.
+fails = {}
+fails_lock = threading.Lock()
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code, body, ctype):
         self.send_response(code)
@@ -196,21 +230,41 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def allowed(self):
-        """USB (localhost) is always allowed; Wi-Fi visitors need the secret key in the link."""
-        if self.client_address[0] in ("127.0.0.1", "::1"):
+        """USB (localhost) is always allowed; Wi-Fi devices need the pairing code."""
+        ip = self.client_address[0]
+        if ip in ("127.0.0.1", "::1"):
             return True
-        q = parse_qs(urlsplit(self.path).query)
-        return hmac.compare_digest(q.get("k", [""])[0], KEY)
+        now = time.time()
+        with fails_lock:
+            n, since = fails.get(ip, (0, now))
+            if n >= 5 and now - since < 60:
+                return False
+        given = norm_code(parse_qs(urlsplit(self.path).query).get("k", [""])[0])
+        if hmac.compare_digest(given, CODE):
+            with fails_lock:
+                fails.pop(ip, None)
+            return True
+        with fails_lock:
+            n, since = fails.get(ip, (0, now))
+            if now - since >= 60:
+                n, since = 0, now
+            fails[ip] = (n + 1, since)
+        return False
 
     def do_GET(self):
-        if not self.allowed():
-            self._send(403, b"Wrong or missing key. Use the link shown in the PC Monitor window.", "text/plain")
+        path = urlsplit(self.path).path
+        if path == "/hello":  # lets the app check the code without loading the page
+            ok = self.allowed()
+            self._send(200 if ok else 403, json.dumps({"name": NAME, "ok": ok}).encode(), "application/json")
             return
-        if self.path.startswith("/api"):
+        if not self.allowed():
+            self._send(403, b"Wrong or missing pairing code.", "text/plain")
+            return
+        if path == "/api":
             with lock:
                 body = json.dumps(state).encode()
             self._send(200, body, "application/json")
-        elif self.path.split("?")[0] in ("/", "/index.html"):
+        elif path in ("/", "/index.html"):
             with open(os.path.join(HERE, "index.html"), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
         else:
@@ -232,9 +286,9 @@ def lan_ip():
 
 
 def beacon():
-    """Shout "I'm here" on the Wi-Fi every second so the phone app can find this PC by itself.
-    The message holds only the port and PC name, never the key."""
-    msg = f"PCMON1 {PORT} {socket.gethostname()}".encode()
+    """Say "I'm here" on the Wi-Fi every second so the phone app finds this PC by itself.
+    The message holds only the port and PC name, never the pairing code."""
+    msg = f"PCMON1 {PORT} {NAME}".encode()
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     while True:
@@ -244,23 +298,33 @@ def beacon():
             targets.append(ip.rsplit(".", 1)[0] + ".255")
         for t in targets:
             try:
-                s.sendto(msg, (t, 8766))
+                s.sendto(msg, (t, BEACON_PORT))
             except OSError:
                 pass
         time.sleep(1)
 
 
 if __name__ == "__main__":
-    wifi = "--wifi" in sys.argv
+    wifi = "--usb-only" not in sys.argv
     host = "0.0.0.0" if wifi else "127.0.0.1"
     threading.Thread(target=sampler, daemon=True).start()
     if wifi:
         threading.Thread(target=beacon, daemon=True).start()
-    srv = ThreadingHTTPServer((host, PORT), Handler)
-    print(f"PC Monitor running on http://localhost:{PORT}")
+    try:
+        srv = ThreadingHTTPServer((host, PORT), Handler)
+    except OSError:
+        sys.exit(f"Port {PORT} is busy. Is PC Monitor already running?")
+    pretty = CODE[:4] + "-" + CODE[4:]
+    print("")
+    print("  PC Monitor is running  -  " + NAME)
+    print("  ------------------------------------------")
     if wifi:
-        print(f"On the phone (same Wi-Fi): http://{lan_ip()}:{PORT}/?k={KEY}")
+        print(f"  Pairing code:  {pretty}")
+        print("  Open the PC Monitor app on your phone (same Wi-Fi) and type this code once.")
+        print(f"  PC address:    {lan_ip()}:{PORT}")
     else:
-        print("USB mode: run  adb reverse tcp:8765 tcp:8765  then open http://localhost:8765 on the phone")
+        print("  USB-only mode: plug in the phone, then open the app.")
+    print("")
+    print("  Keep this window open. Close it to stop.")
     sys.stdout.flush()
     srv.serve_forever()

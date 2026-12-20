@@ -2,31 +2,44 @@ package com.home.pcmonitor;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
+import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
+import java.net.URL;
+import java.net.URLEncoder;
 
 /**
- * PC Monitor: finds the laptop by itself (USB first, then the Wi-Fi beacon) and shows its live stats.
+ * PC Monitor: finds the PC by itself (USB cable first, then the Wi-Fi beacon),
+ * asks for the pairing code once, then shows the live stats full-screen.
  */
 public class MainActivity extends Activity {
     private static final int HTTP_PORT = 8765;
     private static final int BEACON_PORT = 8766;
     private static final String WAITING = "file:///android_asset/waiting.html";
 
+    private enum Screen { WAITING, PAIR, DASH }
+
     private WebView web;
+    private SharedPreferences prefs;
     private volatile boolean running;
-    private volatile String currentHost; // what the WebView is showing (null = waiting page)
+    private volatile Screen screen = Screen.WAITING;
+    private volatile String shownHost;     // PC the screen is about (null when waiting)
+    private volatile boolean recheck;      // set after a new code is typed
     private Thread finder;
     private WifiManager.MulticastLock wifiLock;
 
@@ -34,6 +47,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        prefs = getSharedPreferences("pcmonitor", MODE_PRIVATE);
         web = new WebView(this);
         web.setBackgroundColor(0xFF0B0F14);
         WebSettings s = web.getSettings();
@@ -41,9 +55,27 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Bridge(), "PCMonitor");
         setContentView(web);
         web.loadUrl(WAITING);
     }
+
+    /** Called from the pairing page. */
+    private class Bridge {
+        @JavascriptInterface
+        public void saveCode(String code) {
+            prefs.edit().putString("code", normalize(code)).apply();
+            recheck = true;
+        }
+    }
+
+    static String normalize(String c) {
+        StringBuilder b = new StringBuilder();
+        if (c != null) for (char ch : c.toUpperCase().toCharArray()) if (Character.isLetterOrDigit(ch)) b.append(ch);
+        return b.toString();
+    }
+
+    private String code() { return prefs.getString("code", ""); }
 
     @Override
     protected void onResume() {
@@ -85,7 +117,7 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
     }
 
-    /** Is the PC Monitor server answering at this address? */
+    /** Is something listening on the PC Monitor port at this address? */
     private static boolean reachable(String host, int timeoutMs) {
         Socket so = new Socket();
         try {
@@ -98,9 +130,25 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Ask the PC whether our code is right: 200 = yes, 403 = wrong code, -1 = no answer. */
+    private int hello(String host) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL("http://" + host + ":" + HTTP_PORT + "/hello?k="
+                    + URLEncoder.encode(code(), "UTF-8")).openConnection();
+            c.setConnectTimeout(1500);
+            c.setReadTimeout(1500);
+            return c.getResponseCode();
+        } catch (Exception e) {
+            return -1;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     private void findLoop() {
         DatagramSocket udp = null;
-        int misses = 0;
+        int misses = 0, ticks = 0;
         try {
             udp = new DatagramSocket(null);
             udp.setReuseAddress(true);
@@ -111,19 +159,24 @@ public class MainActivity extends Activity {
             udp = null;
         }
         byte[] buf = new byte[256];
+        String pcName = "your PC";
         while (running) {
             String found = null;
 
-            // 1) USB cable (adb reverse) - fastest and works without Wi-Fi
+            // 1) USB cable (adb reverse): works without Wi-Fi and needs no code
             if (reachable("127.0.0.1", 300)) {
                 found = "127.0.0.1";
             } else if (udp != null) {
-                // 2) Listen for the laptop saying "PCMON1 <port> <name>" on the Wi-Fi
+                // 2) Listen for the PC saying "PCMON1 <port> <name>" on the Wi-Fi
                 try {
                     DatagramPacket p = new DatagramPacket(buf, buf.length);
                     udp.receive(p);
                     String msg = new String(p.getData(), 0, p.getLength(), "UTF-8");
-                    if (msg.startsWith("PCMON1")) found = p.getAddress().getHostAddress();
+                    if (msg.startsWith("PCMON1")) {
+                        found = p.getAddress().getHostAddress();
+                        String[] parts = msg.split(" ", 3);
+                        if (parts.length == 3) pcName = parts[2].trim();
+                    }
                 } catch (SocketTimeoutException ignored) {
                 } catch (Exception e) {
                     sleep(1000);
@@ -133,28 +186,71 @@ public class MainActivity extends Activity {
             }
 
             // 3) Keep the current PC while it still answers, even if a beacon was missed
-            if (found == null && currentHost != null && reachable(currentHost, 800)) {
-                found = currentHost;
-            }
+            if (found == null && shownHost != null && reachable(shownHost, 800)) found = shownHost;
 
-            if (found != null) {
-                misses = 0;
-                if (!found.equals(currentHost)) show(found);
-            } else if (currentHost != null && ++misses >= 3) {
-                show(null);
+            if (found == null) {
+                if (shownHost != null && ++misses >= 3) showWaiting();
+                continue;
+            }
+            misses = 0;
+            ticks++;
+            boolean changed = !found.equals(shownHost);
+            // Check the code when the PC changes, after a new code was typed,
+            // and every ~10 s on the dashboard (in case the PC's code was reset).
+            if (changed || recheck || screen == Screen.WAITING || (screen == Screen.DASH && ticks % 8 == 0)) {
+                recheck = false;
+                int r = hello(found);
+                if (r == 200) {
+                    if (changed || screen != Screen.DASH) showDash(found);
+                } else if (r == 403) {
+                    if (changed || screen != Screen.PAIR || !code().isEmpty()) showPair(found, pcName, !code().isEmpty());
+                }
             }
         }
         if (udp != null) udp.close();
     }
 
-    private void show(final String host) {
-        currentHost = host;
+    private void showWaiting() {
+        shownHost = null;
+        screen = Screen.WAITING;
+        runOnUiThread(new Runnable() { public void run() { web.loadUrl(WAITING); } });
+    }
+
+    private void showDash(final String host) {
+        shownHost = host;
+        screen = Screen.DASH;
+        final String url;
+        try {
+            url = "http://" + host + ":" + HTTP_PORT + "/?k=" + URLEncoder.encode(code(), "UTF-8");
+        } catch (Exception e) { return; }
+        runOnUiThread(new Runnable() { public void run() { web.loadUrl(url); } });
+    }
+
+    private void showPair(final String host, String name, boolean wrong) {
+        shownHost = host;
+        screen = Screen.PAIR;
+        final String html = asset("pair.html")
+                .replace("{{NAME}}", esc(name))
+                .replace("{{WRONG}}", wrong ? "block" : "none");
         runOnUiThread(new Runnable() {
-            public void run() {
-                if (host == null) web.loadUrl(WAITING);
-                else web.loadUrl("http://" + host + ":" + HTTP_PORT + "/?k=" + Config.KEY);
-            }
+            public void run() { web.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "UTF-8", null); }
         });
+    }
+
+    private String asset(String name) {
+        try (InputStream in = getAssets().open(name)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            int n;
+            while ((n = in.read(b)) > 0) out.write(b, 0, n);
+            return out.toString("UTF-8");
+        } catch (Exception e) {
+            return "<h1>Missing " + name + "</h1>";
+        }
+    }
+
+    private static String esc(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     private static void sleep(long ms) {
@@ -163,7 +259,6 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // Back just leaves the app; no browser-style history.
         moveTaskToBack(true);
     }
 }

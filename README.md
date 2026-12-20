@@ -1,1 +1,138 @@
-# Phone-display
+# 📱 Phone Display: turn your old Android phone into a live PC stats screen
+
+**Got an old phone in a drawer?** Put it on your desk and watch your PC's **CPU, GPU, RAM, SSD, network and top apps**, live, every second.
+
+No cloud. No account. No ads. A **tiny Android app** plus one Python script on your PC.
+
+![Dashboard on an old Oppo A5](docs/dashboard.png)
+
+<p align="center">
+  <img alt="Android 8+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="Windows" src="https://img.shields.io/badge/PC-Windows%2010%2F11-0078D6?logo=windows&logoColor=white">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white">
+  <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow">
+</p>
+
+---
+
+## ✨ Features
+
+- 🧠 **CPU**: total %, clock speed, a live bar for every core, 1-minute graph
+- 🧮 **RAM**: used / free, graph
+- 🎮 **GPU** (NVIDIA): usage, temperature, VRAM, power draw
+- 💾 **SSD**: space used / free, live read & write speed, drive health
+- 🌐 **Network**: live download / upload speed, data used since boot
+- 📋 **Top apps**: what's eating your CPU and RAM right now
+- 🚦 **Status at a glance**: *All good / Busy / Working hard / Running hot*
+- 🔍 **Finds your PC automatically** on Wi-Fi. No IP addresses to type.
+- 🔌 Works over **USB cable** too (no Wi-Fi needed)
+- 🔒 **Private**: stats never leave your network. A pairing code keeps other devices out.
+- 🪶 **Runs on old phones**: Android 8.0+, tested on a 2018 Oppo A5
+
+---
+
+## 🚀 Quick start (3 steps)
+
+### 1. On your PC (Windows)
+
+You need [Python 3](https://www.python.org/downloads/) (tick **"Add Python to PATH"** when installing).
+
+```
+git clone https://github.com/ManasTarare/Phone-display.git
+```
+or **Code → Download ZIP** and unzip it.
+
+Then open the `pcmonitor` folder:
+- Double-click **`Allow Wi-Fi (firewall).bat`** (once; click **Yes** on the Windows popup)
+- Double-click **`Start PC Monitor.bat`**
+
+A window shows your **pairing code**, like `2TKZ-UKXK`. Keep that window open.
+
+### 2. On your phone
+
+Download **`PC-Monitor.apk`** from **[Releases](https://github.com/ManasTarare/Phone-display/releases/latest)** and install it. (Android will ask you to allow installing from your browser or file manager.)
+
+### 3. Pair
+
+Connect the phone to the **same Wi-Fi** as your PC, open **PC Monitor**, and type the code once. Done! 🎉
+
+From now on: start the PC side, open the app, and it connects by itself.
+
+> 💡 **Tip:** in your phone's *Developer options*, turn on **Stay awake** (screen stays on while charging) and keep the phone on a charger.
+
+---
+
+## 🔌 USB mode (no Wi-Fi)
+
+1. On the phone, enable **Developer options → USB debugging**.
+2. Install [ADB](https://developer.android.com/tools/releases/platform-tools) on the PC (`winget install Google.PlatformTools`).
+3. Plug in the phone and run `Start PC Monitor.bat`. It links the phone automatically, with no pairing code needed.
+
+---
+
+## 🛠️ How it works
+
+```
+PC: server.py ──(every second: CPU, RAM, GPU, SSD, network, apps)──┐
+      │                                                            │
+      └── says "I'm here" on Wi-Fi (UDP 8766) ──► Phone app finds the PC
+                                                      │
+          Phone app ◄──── HTTP 8765 (pairing code) ───┘  shows the dashboard
+```
+
+- **`pcmonitor/server.py`**: reads stats with [`psutil`](https://github.com/giampaolo/psutil) and `nvidia-smi`, serves them on port 8765.
+- **`pcmonitor/index.html`**: the dashboard (plain HTML/JS, works on old WebViews).
+- **`pcmonitor/android/`**: a ~20 KB Android app (no Android Studio needed to build it).
+
+---
+
+## 🏗️ Build the app yourself (optional)
+
+Needs **JDK 17** and the Android SDK command-line tools:
+
+```powershell
+winget install Microsoft.OpenJDK.17
+# Android SDK command-line tools: https://developer.android.com/studio#command-tools
+sdkmanager "build-tools;34.0.0" "platforms;android-27"
+powershell -ExecutionPolicy Bypass -File pcmonitor\android\build.ps1
+```
+
+The APK appears as `pcmonitor/PC-Monitor.apk`.
+
+---
+
+## 🎁 Extras
+
+- **[`extras/robot-face.html`](extras/robot-face.html)**: animated robot eyes for your old phone. It blinks, gets happy when tapped, angry when poked, dizzy when shaken, and falls asleep when ignored. Open it in the phone's browser.
+- **[`extras/debloat-list.txt`](extras/debloat-list.txt)**: safe-to-remove bloatware list for Oppo / ColorOS phones (reversible).
+
+---
+
+## ❓ Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| App says *"Looking for your PC…"* forever | Same Wi-Fi? Ran **Allow Wi-Fi (firewall).bat**? Some guest / office networks block devices from seeing each other, so use USB mode. |
+| *"That code didn't work"* | Type the code from the PC Monitor window. Lost it? Delete `pcmonitor/pair-code.txt` and restart to get a new one. |
+| GPU shows *Idle* | GPU stats need an NVIDIA GPU (`nvidia-smi`). Other GPUs are on the roadmap. |
+| `Port 8765 is busy` | PC Monitor is already running in another window. |
+
+---
+
+## 🗺️ Roadmap
+
+- [ ] 🎛️ Remote buttons: lock, sleep, volume, media controls
+- [ ] 🔔 Alerts when the PC runs hot or RAM is full
+- [ ] 🎹 Stream Deck–style macro pad
+- [ ] 🟥 AMD / Intel GPU stats
+- [ ] 🐧 Linux & macOS support
+
+Ideas and PRs are welcome. Open an issue!
+
+---
+
+## ⭐ Like it?
+
+If this gave your old phone a second life, **please star the repo**. It helps other people find it!
+
+MIT License © ManasTarare
