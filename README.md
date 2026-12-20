@@ -50,7 +50,10 @@ A **PC Monitor** window opens. Keep it open (close it to stop).
 
 ### 2. On your phone
 
-Download **`PC-Monitor.apk`** from **[Releases](https://github.com/ManasTarare/Phone-display/releases/latest)** and install it. (Android will ask you to allow installing from your browser or file manager.)
+Download **`PC-Monitor.apk`** from **[Releases](https://github.com/ManasTarare/Phone-display/releases/latest)** and install it.
+
+- Android will ask you to allow installing from your browser or file manager. Tap **Settings → Allow**.
+- If **Play Protect** warns about an unknown app, tap **More details → Install anyway**. That's normal for apps outside the Play Store, and the full source code is right here.
 
 ### 3. Pair (one time)
 
@@ -65,7 +68,7 @@ Press **Y** + **Enter**. Done! 🎉 The phone is remembered, with no codes or pa
 
 From now on: start the PC side, open the app, and it connects by itself.
 
-> 💡 **Tip:** in your phone's *Developer options*, turn on **Stay awake** (screen stays on while charging) and keep the phone on a charger.
+> 💡 **Tip:** the app keeps the screen on while it's open, so stand the phone sideways and keep it on a charger. It looks great as a desk gadget.
 
 ---
 
@@ -73,7 +76,8 @@ From now on: start the PC side, open the app, and it connects by itself.
 
 1. On the phone, enable **Developer options → USB debugging**.
 2. Install [ADB](https://developer.android.com/tools/releases/platform-tools) on the PC (`winget install Google.PlatformTools`).
-3. Plug in the phone and run `Start PC Monitor.bat`. It links the phone automatically, with no approval needed.
+3. Plug in the phone, and on the phone tap **Allow** on *"Allow USB debugging?"* (tick *Always allow*).
+4. Run `Start PC Monitor.bat`, then open the app. It links through the cable automatically, with no approval needed.
 
 ---
 
