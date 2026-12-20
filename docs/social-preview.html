@@ -1,0 +1,65 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Social preview card for GitHub (1280x640). Render: msedge --headless --window-size=1280,640 --screenshot -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", Roboto, sans-serif; color: #e6edf3;
+    background:
+      radial-gradient(circle at 78% 55%, rgba(46, 242, 255, .16), transparent 45%),
+      radial-gradient(circle at 10% 0%, rgba(61, 220, 132, .10), transparent 40%),
+      #0b0f14;
+    position: relative;
+  }
+  .grid { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px; }
+  .left { position: absolute; left: 64px; top: 70px; width: 470px; }
+  .tag { display: inline-block; font-size: 17px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    color: #3ddc84; border: 1.5px solid rgba(61,220,132,.5); border-radius: 999px; padding: 6px 16px; }
+  h1 { font-size: 54px; line-height: 1.08; margin: 22px 0 18px; font-weight: 700; letter-spacing: -.01em; }
+  h1 span { color: #2ef2ff; }
+  p { font-size: 22px; line-height: 1.45; color: #9aa7b2; margin: 0; }
+  .chips { margin-top: 26px; width: 560px; white-space: nowrap; }
+  .chip { display: inline-block; font-size: 16px; font-weight: 600; padding: 7px 11px; margin: 0 6px 10px 0;
+    border-radius: 10px; background: #131a22; border: 1px solid #222c36; }
+  .foot { position: absolute; left: 64px; bottom: 44px; font-size: 19px; color: #7d8b97; }
+  .foot b { color: #e6edf3; font-weight: 600; }
+
+  /* old phone, landscape */
+  .phone { position: absolute; right: 54px; top: 150px; width: 650px; height: 291px;
+    background: #1b1f24; border-radius: 44px; padding: 16px 52px 16px 52px;
+    box-shadow: 0 0 0 3px #2b3138, 0 30px 70px rgba(0,0,0,.6), 0 0 90px rgba(46,242,255,.18);
+    transform: perspective(1400px) rotateY(-12deg) rotateZ(-2deg); }
+  .phone::before { content: ""; position: absolute; left: 21px; top: 50%; width: 10px; height: 10px; margin-top: -5px;
+    border-radius: 50%; background: #0b0f14; box-shadow: 0 0 0 2px #2b3138; }
+  .screen { width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: #0b0f14; }
+  .screen img { width: 100%; height: 100%; object-fit: fill; display: block; }
+  .stand { position: absolute; right: 270px; top: 462px; width: 230px; height: 18px; border-radius: 9px;
+    background: linear-gradient(#20262d, #14181d); box-shadow: 0 12px 30px rgba(0,0,0,.5);
+    transform: perspective(1400px) rotateY(-12deg); }
+  .badge { position: absolute; right: 70px; top: 500px; font-size: 18px; color: #9aa7b2;
+    background: #131a22; border: 1px solid #222c36; border-radius: 12px; padding: 10px 16px; }
+  .badge b { color: #3ddc84; }
+</style>
+</head>
+<body>
+<div class="grid"></div>
+<div class="left">
+  <div class="tag">Open source &middot; Free</div>
+  <h1>Turn your <span>old phone</span> into a live PC stats screen</h1>
+  <p>Live CPU, GPU, RAM, SSD, network and top apps on your desk. No cloud. No ads.</p>
+  <div class="chips">
+    <span class="chip">🧠 CPU</span><span class="chip">🎮 GPU</span><span class="chip">🧮 RAM</span><span class="chip">💾 SSD</span><span class="chip">🌐 Network</span>
+  </div>
+</div>
+<div class="foot"><b>github.com/ManasTarare/Phone-display</b></div>
+<div class="phone"><div class="screen"><img src="dashboard.png"></div></div>
+<div class="stand"></div>
+<div class="badge">Android 8+ &middot; Windows &middot; <b>20 KB app</b></div>
+</body>
+</html>
