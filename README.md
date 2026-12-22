@@ -24,6 +24,9 @@ No cloud. No account. No ads. A **tiny Android app** plus one Python script on y
 - 🌐 **Network**: live download / upload speed, data used since boot
 - 📋 **Top apps**: what's eating your CPU and RAM right now
 - 🚦 **Status at a glance**: *All good / Busy / Working hard / Running hot*
+- 🎛️ **Controls tab** *(new in v1.1)*: see what's playing (Spotify, YouTube…), play / pause / skip, volume slider, mute, plus Lock · Screenshot · Sleep · Shut down · Restart buttons
+- ✋ **Hold an app to close it** *(v1.1)*: long-press a frozen app in *Top apps* → **Close app**. Windows system processes are protected.
+- 🔔 **Alerts** *(v1.1)*: beep + vibrate + red banner when the GPU runs hot, RAM is full, the SSD is low or the laptop battery is low. Pick the limits in the Alerts tab.
 - 🔍 **Finds your PC automatically** on Wi-Fi. No IP addresses to type.
 - 🔌 Works over **USB cable** too (no Wi-Fi needed)
 - 🔒 **Private**: stats never leave your network. New phones need your OK on the PC (press **Y**), like pairing a Bluetooth device.
@@ -129,13 +132,15 @@ The APK appears as `pcmonitor/PC-Monitor.apk`.
 | Forget all paired phones | Delete `pcmonitor/paired-phones.json` and restart PC Monitor. |
 | GPU shows *Idle* | GPU stats need an NVIDIA GPU (`nvidia-smi`). Other GPUs are on the roadmap. |
 | `Port 8765 is busy` | PC Monitor is already running in another window. |
+| Controls tab shows *Nothing playing* / no volume | Close PC Monitor and start it again: **Start PC Monitor.bat** installs the extras (`pycaw`, `winrt`) the first time. |
+| New tabs don't show up | Close the old PC Monitor window and run **Start PC Monitor.bat** again (the dashboard comes from your PC). |
 
 ---
 
 ## 🗺️ Roadmap
 
-- [ ] 🎛️ Remote buttons: lock, sleep, volume, media controls
-- [ ] 🔔 Alerts when the PC runs hot or RAM is full
+- [x] 🎛️ Remote buttons: lock, sleep, volume, media controls *(v1.1)*
+- [x] 🔔 Alerts when the PC runs hot or RAM is full *(v1.1)*
 - [ ] 🎹 Stream Deck–style macro pad
 - [ ] 🟥 AMD / Intel GPU stats
 - [ ] 🐧 Linux & macOS support

@@ -1,1 +1,5 @@
 psutil>=5.9
+# Optional, Windows only: volume slider and "Now playing"
+pycaw>=20230407; sys_platform == "win32"
+winrt-Windows.Media.Control>=2.0; sys_platform == "win32"
+winrt-Windows.Foundation>=2.0; sys_platform == "win32"

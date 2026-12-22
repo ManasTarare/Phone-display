@@ -26,7 +26,7 @@ try:
 except ImportError:
     sys.exit("psutil is missing. Install it with:  python -m pip install psutil")
 
-PORT = 8765
+PORT = int(os.environ.get("PCMON_PORT", "8765"))
 BEACON_PORT = 8766
 HERE = os.path.dirname(os.path.abspath(__file__))
 IS_WIN = os.name == "nt"
@@ -204,6 +204,215 @@ def nvidia():
             "temp": num(p[4]), "power": num(p[5]), "fan": num(p[6]) if len(p) > 6 else None}
 
 
+# ------------------------------------------------------- remote controls ----
+# Windows system processes the phone is never allowed to close.
+PROTECTED = {
+    "system", "registry", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe", "services.exe",
+    "lsass.exe", "lsaiso.exe", "svchost.exe", "dwm.exe", "fontdrvhost.exe", "memcompression",
+    "secure system", "spoolsv.exe", "sihost.exe", "taskhostw.exe", "ctfmon.exe", "conhost.exe",
+    "audiodg.exe", "searchindexer.exe", "msmpeng.exe", "nissrv.exe", "securityhealthservice.exe",
+    "python.exe", "pythonw.exe", "py.exe", "cmd.exe",  # keeps PC Monitor itself alive
+}
+
+VK = {"play": 0xB3, "next": 0xB0, "prev": 0xB1, "mute": 0xAD, "vol_up": 0xAF, "vol_down": 0xAE}
+
+
+def helper(code):
+    """Runs a tiny Windows call in a separate process, so it can never freeze the server."""
+    try:
+        subprocess.Popen([sys.executable, "-c", "import ctypes;u=ctypes.windll.user32;" + code],
+                         creationflags=NO_WINDOW, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except OSError:
+        return False
+
+
+def press(*keys):
+    """Press keys like a keyboard would (media keys, Win+PrtScn...)."""
+    down = ";".join(f"u.keybd_event({k},0,0,0)" for k in keys)
+    up = ";".join(f"u.keybd_event({k},0,2,0)" for k in reversed(keys))
+    return helper(down + ";" + up)
+
+
+class Audio:
+    """System volume through Windows Core Audio (pycaw). Runs on one COM thread."""
+
+    def __init__(self):
+        from concurrent.futures import ThreadPoolExecutor
+        self.ok = False
+        self.pool = None
+        try:
+            import comtypes  # noqa: F401
+            from pycaw.pycaw import AudioUtilities  # noqa: F401
+            self.pool = ThreadPoolExecutor(max_workers=1, initializer=lambda: __import__("comtypes").CoInitialize())
+            self.ok = True
+        except Exception:
+            pass
+        self.ev = None
+
+    def _endpoint(self):
+        if self.ev is None:
+            from pycaw.pycaw import AudioUtilities
+            spk = AudioUtilities.GetSpeakers()
+            ev = getattr(spk, "EndpointVolume", None)
+            if ev is None:  # older pycaw
+                from ctypes import POINTER, cast
+                from comtypes import CLSCTX_ALL
+                from pycaw.pycaw import IAudioEndpointVolume
+                ev = cast(spk.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None), POINTER(IAudioEndpointVolume))
+            self.ev = ev
+        return self.ev
+
+    def _call(self, fn):
+        if not self.ok:
+            return None
+        try:
+            return self.pool.submit(fn).result(timeout=3)
+        except Exception:
+            self.ev = None  # device changed (headphones plugged in...): reconnect next time
+            return None
+
+    def get(self):
+        return self._call(lambda: {"level": round(self._endpoint().GetMasterVolumeLevelScalar() * 100),
+                                   "muted": bool(self._endpoint().GetMute())})
+
+    def set(self, level):
+        level = max(0, min(100, int(level)))
+        return self._call(lambda: self._endpoint().SetMasterVolumeLevelScalar(level / 100, None))
+
+    def toggle_mute(self):
+        return self._call(lambda: self._endpoint().SetMute(0 if self._endpoint().GetMute() else 1, None))
+
+
+audio = Audio() if IS_WIN else None
+media = {"now": None}
+
+
+def media_poller():
+    """What's playing (Spotify, YouTube in a browser...) via Windows media controls."""
+    try:
+        import asyncio
+        from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
+    except Exception:
+        return
+
+    async def loop():
+        mgr = await Manager.request_async()
+        while True:
+            try:
+                # Prefer whatever is actually playing; Windows' "current" can be an old paused tab.
+                s = None
+                for x in mgr.get_sessions():
+                    if x.get_playback_info().playback_status == 4:
+                        s = x
+                        break
+                if s is None:
+                    s = mgr.get_current_session()
+                if s:
+                    p = await s.try_get_media_properties_async()
+                    app = (s.source_app_user_model_id or "").split("!")[-1].replace(".exe", "")
+                    media["now"] = {"title": p.title or "", "artist": p.artist or "", "app": app,
+                                    "playing": s.get_playback_info().playback_status == 4}
+                else:
+                    media["now"] = None
+            except Exception:
+                media["now"] = None
+            await asyncio.sleep(1.5)
+
+    try:
+        asyncio.run(loop())
+    except Exception:
+        media["now"] = None
+
+
+def do_action(act, value=None):
+    """Runs a button press from the phone. Returns (ok, message)."""
+    if not IS_WIN:
+        return False, "Controls work on Windows only"
+    if act in ("play", "next", "prev", "vol_up", "vol_down"):
+        press(VK[act])
+        return True, act
+    if act == "mute":
+        if audio and audio.ok and audio.toggle_mute() is not None:
+            return True, "mute"
+        press(VK["mute"])
+        return True, "mute"
+    if act == "volume":
+        if audio and audio.ok:
+            audio.set(value)
+            return True, "volume"
+        return False, "Volume slider needs pycaw (python -m pip install pycaw)"
+    if act == "lock":
+        helper("u.LockWorkStation()")
+        return True, "PC locked"
+    if act == "screenshot":
+        press(0x5B, 0x2C)  # Win + PrtScn: Windows saves it in Pictures\Screenshots
+        return True, "Screenshot saved on the PC in Pictures > Screenshots"
+    if act == "sleep":
+        threading.Timer(1.0, lambda: run(["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"])).start()
+        return True, "Going to sleep"
+    if act == "shutdown":
+        run(["shutdown", "/s", "/t", "10"])
+        return True, "Shutting down in 10 seconds"
+    if act == "restart":
+        run(["shutdown", "/r", "/t", "10"])
+        return True, "Restarting in 10 seconds"
+    if act == "close_app":
+        exe = str(value or "")
+        if not exe or exe.lower() in PROTECTED:
+            return False, "That one is a Windows system process, so it stays open"
+        n = 0
+        for p in psutil.process_iter(["name"]):
+            if p.info["name"] == exe:
+                try:
+                    p.terminate()
+                    n += 1
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    pass
+        return (n > 0), (f"Closed {exe.replace('.exe', '')}" if n else "Could not close it")
+    return False, "Unknown action"
+
+
+# ---------------------------------------------------------------- alerts ----
+ALERTS_FILE = os.path.join(HERE, "alerts.json")
+DEFAULT_ALERTS = {
+    "gpu_temp": {"on": True, "limit": 85},
+    "ram": {"on": True, "limit": 90},
+    "ssd_free_gb": {"on": True, "limit": 20},
+    "battery": {"on": False, "limit": 20},
+}
+
+
+def load_alerts():
+    try:
+        with open(ALERTS_FILE) as f:
+            saved = json.load(f)
+    except (OSError, ValueError):
+        saved = {}
+    out = {}
+    for k, d in DEFAULT_ALERTS.items():
+        s = saved.get(k, {})
+        out[k] = {"on": bool(s.get("on", d["on"])), "limit": float(s.get("limit", d["limit"]))}
+    return out
+
+
+def save_alerts(new):
+    cur = load_alerts()
+    for k in cur:
+        if isinstance(new.get(k), dict):
+            if "on" in new[k]:
+                cur[k]["on"] = bool(new[k]["on"])
+            if "limit" in new[k]:
+                try:
+                    cur[k]["limit"] = max(0.0, min(1000.0, float(new[k]["limit"])))
+                except (TypeError, ValueError):
+                    pass
+    with open(ALERTS_FILE, "w") as f:
+        json.dump(cur, f, indent=1)
+    return cur
+
+
 def top_apps(procs_cache, n_cpu):
     """Group running processes by app name, with CPU % and RAM."""
     apps = {}
@@ -222,7 +431,8 @@ def top_apps(procs_cache, n_cpu):
             if name in ("System Idle Process", "Idle"):
                 continue
             mem = p.info["memory_info"].rss if p.info["memory_info"] else 0
-            a = apps.setdefault(name, {"name": name.replace(".exe", ""), "cpu": 0.0, "mem": 0, "count": 0})
+            a = apps.setdefault(name, {"name": name.replace(".exe", ""), "exe": name, "cpu": 0.0, "mem": 0, "count": 0,
+                                       "closable": name.lower() not in PROTECTED})
             a["cpu"] += cpu
             a["mem"] += mem
             a["count"] += 1
@@ -235,7 +445,32 @@ def top_apps(procs_cache, n_cpu):
     return lst[:12], len(seen)
 
 
+ERROR_LOG = os.path.join(HERE, "error.log")
+
+
+def log_error(where):
+    """Write a crash to pcmonitor/error.log (kept small) instead of dying silently."""
+    import traceback
+    try:
+        if os.path.exists(ERROR_LOG) and os.path.getsize(ERROR_LOG) > 200_000:
+            os.remove(ERROR_LOG)
+        with open(ERROR_LOG, "a", encoding="utf-8") as f:
+            f.write(f"\n--- {time.strftime('%Y-%m-%d %H:%M:%S')} in {where}\n{traceback.format_exc()}")
+    except OSError:
+        pass
+
+
 def sampler():
+    """Keeps the stats coming: if anything goes wrong, log it and start again."""
+    while True:
+        try:
+            _sampler()
+        except Exception:
+            log_error("sampler")
+            time.sleep(2)
+
+
+def _sampler():
     info = static_info()
     n_cpu = psutil.cpu_count() or 1
     procs_cache = {}
@@ -261,6 +496,7 @@ def sampler():
         if tick % 2 == 0:
             gpu = nvidia()
             apps, nproc = top_apps(procs_cache, n_cpu)
+        volume = audio.get() if audio else None
         drives = []
         for part in psutil.disk_partitions(all=False):
             if "cdrom" in part.opts or not part.fstype:
@@ -292,6 +528,9 @@ def sampler():
             "battery": {"percent": bat.percent, "plugged": bat.power_plugged} if bat else None,
             "apps": apps,
             "proc_count": nproc,
+            "volume": volume,
+            "media": media["now"],
+            "controls": IS_WIN,
         }
         with lock:
             state.clear()
@@ -304,6 +543,8 @@ RID_OK = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 10  # drop connections that never finish (e.g. phone left Wi-Fi)
+
     def _send(self, code, body, ctype):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
@@ -349,11 +590,40 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 body = json.dumps(state).encode()
             self._send(200, body, "application/json")
+        elif path == "/settings":
+            self._json(200, load_alerts())
         elif path in ("/", "/index.html"):
             with open(os.path.join(HERE, "index.html"), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
         else:
             self._send(404, b"not found", "text/plain")
+
+    def do_POST(self):
+        """Buttons and settings from the phone. Paired phones (or USB) only."""
+        path = urlsplit(self.path).path
+        # Block other websites from pressing buttons (e.g. a page open in a browser on this PC):
+        # the dashboard always sends this header, and browsers can't add it cross-site without our OK.
+        origin = self.headers.get("Origin")
+        same = origin in (None, "null") or urlsplit(origin).netloc == self.headers.get("Host")
+        if self.headers.get("X-PC-Monitor") != "1" or not same:
+            self._json(403, {"ok": False, "msg": "Forbidden"})
+            return
+        if not self.allowed():
+            self._json(403, {"ok": False, "msg": "This phone is not paired."})
+            return
+        try:
+            n = min(int(self.headers.get("Content-Length") or 0), 10000)
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except (ValueError, OSError):
+            self._json(400, {"ok": False, "msg": "Bad request"})
+            return
+        if path == "/action":
+            ok, msg = do_action(str(body.get("do", "")), body.get("value"))
+            self._json(200, {"ok": ok, "msg": msg})
+        elif path == "/settings":
+            self._json(200, save_alerts(body))
+        else:
+            self._json(404, {"ok": False, "msg": "not found"})
 
     def log_message(self, *args):
         pass
@@ -393,8 +663,22 @@ if __name__ == "__main__":
     wifi = "--usb-only" not in sys.argv
     host = "0.0.0.0" if wifi else "127.0.0.1"
     threading.Thread(target=sampler, daemon=True).start()
+    threading.Thread(target=media_poller, daemon=True).start()
     if wifi:
         threading.Thread(target=beacon, daemon=True).start()
+    if IS_WIN:
+        # Clicking inside the black window ("QuickEdit") pauses programs on Windows. Turn that off.
+        try:
+            import ctypes
+            k = ctypes.windll.kernel32
+            h = k.GetStdHandle(-10)
+            mode = ctypes.c_uint32()
+            if k.GetConsoleMode(h, ctypes.byref(mode)):
+                k.SetConsoleMode(h, (mode.value | 0x80) & ~0x40)  # extended flags on, QuickEdit off
+        except Exception:
+            pass
+        # Never share the port with an old copy of PC Monitor.
+        ThreadingHTTPServer.allow_reuse_address = False
     try:
         srv = ThreadingHTTPServer((host, PORT), Handler)
     except OSError:

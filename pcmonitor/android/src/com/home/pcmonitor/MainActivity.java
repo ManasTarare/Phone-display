@@ -3,9 +3,13 @@ package com.home.pcmonitor;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -63,10 +67,30 @@ public class MainActivity extends Activity {
         web.loadUrl(WAITING);
     }
 
-    /** Called from the "PC said no" page. */
+    /** Called from the pages: "Ask again" after a refusal, and buzz/beep for alerts. */
     private class Bridge {
         @JavascriptInterface
         public void retry() { askAgain = true; }
+
+        @JavascriptInterface
+        public void buzz(int ms) { vibrate(new long[] {0, Math.max(10, Math.min(ms, 1000))}); }
+
+        @JavascriptInterface
+        public void alarm() {
+            vibrate(new long[] {0, 250, 150, 250});
+            try {
+                final ToneGenerator t = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90);
+                t.startTone(ToneGenerator.TONE_PROP_BEEP2, 600);
+                web.postDelayed(new Runnable() { public void run() { t.release(); } }, 1000);
+            } catch (RuntimeException e) { /* no sound available */ }
+        }
+    }
+
+    private void vibrate(long[] pattern) {
+        Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+        if (v == null || !v.hasVibrator()) return;
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(pattern, -1));
+        else v.vibrate(pattern, -1);
     }
 
     private static String randomId() {

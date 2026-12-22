@@ -9,7 +9,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #0b0f14; color: #dfe7ee;
     font-family: Roboto, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { padding: 6px; display: flex; flex-direction: column; }
+  body { display: flex; }
   #top { display: flex; align-items: center; height: 22px; font-size: 12px; color: #7d8b97; padding: 0 4px; }
   #top b { color: #dfe7ee; font-weight: 500; margin-right: 10px; }
   #top .sp { flex: 1; }
@@ -45,16 +45,121 @@
     display: none; align-items: center; justify-content: center; text-align: center; flex-direction: column;
     font-size: 15px; color: #9aa7b2; padding: 20px; }
   #off b { color: #ff6b6b; font-size: 20px; font-weight: 500; display: block; margin-bottom: 8px; }
+  /* ---- v1.1: tab rail, views, pop-ups ---- */
+  body { flex-direction: row; padding: 0; }
+  #rail { width: 54px; flex: none; background: #0e141a; border-right: 1px solid #1c252e; display: flex;
+    flex-direction: column; align-items: center; padding-top: 8px; }
+  #rail .sp { flex: 1; }
+  .tab { width: 44px; height: 48px; border-radius: 10px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; margin-bottom: 6px; color: #56636e; font-size: 9px; letter-spacing: .03em; position: relative; }
+  .tab svg { width: 20px; height: 20px; margin-bottom: 3px; stroke: currentColor; fill: none; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .tab.on { background: #142530; color: #2ef2ff; }
+  .tab.soon { opacity: .4; }
+  .tab .badge { position: absolute; top: 5px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #ff6b6b; display: none; }
+  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 6px; }
+  .view { flex: 1; min-height: 0; display: none; }
+  .view.on { display: flex; }
+  #grid.view { display: none; }
+  #grid.view.on { display: grid; }
+  .row { -webkit-user-select: none; user-select: none; }
+  .row.closable:active { background: #1c252e; }
+
+  /* controls */
+  #vControls { grid-gap: 6px; }
+  #vControls .card { flex: 1; }
+  .np { display: flex; align-items: center; margin-top: 6px; min-height: 0; }
+  .art { width: 64px; height: 64px; border-radius: 8px; flex: none; margin-right: 12px; display: flex; align-items: center;
+    justify-content: center; font-size: 26px; font-weight: 600; color: #0b0f14;
+    background: linear-gradient(135deg, #ff5ca8, #b38cff 55%, #2ef2ff); }
+  .song { font-size: 15px; font-weight: 500; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .artist { font-size: 12px; color: #7d8b97; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .media { display: flex; justify-content: center; align-items: center; margin: 10px 0 6px; }
+  .mb { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    margin: 0 10px; background: #182029; color: #dfe7ee; }
+  .mb svg { width: 20px; height: 20px; fill: currentColor; }
+  .mb.play { width: 58px; height: 58px; background: #2ef2ff; color: #0b0f14; }
+  .mb:active, .btn:active { transform: scale(.94); }
+  .vol { display: flex; align-items: center; margin-top: 6px; font-size: 14px; }
+  .vol .mute { width: 36px; height: 36px; border-radius: 9px; background: #182029; display: flex; align-items: center;
+    justify-content: center; flex: none; }
+  .vol .mute.on { background: #3a1418; color: #ff6b6b; }
+  .vol .mute svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .vol .num { width: 44px; text-align: right; }
+  input[type=range] { -webkit-appearance: none; flex: 1; height: 28px; margin: 0 10px; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #222c36; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px;
+    border-radius: 50%; background: #dfe7ee; }
+  .btns { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; grid-gap: 7px; margin-top: 8px; }
+  .btn { background: #182029; border: 1px solid #222c36; border-radius: 12px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-size: 12px; color: #9aa7b2; }
+  .btn svg { width: 26px; height: 26px; margin-bottom: 5px; stroke: #dfe7ee; fill: none; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .btn.red { border-color: #4a2328; }
+  .btn.red svg { stroke: #ff6b6b; }
+  .empty { color: #56636e; font-size: 13px; margin: auto; text-align: center; }
+
+  /* alerts */
+  #vAlerts { flex-direction: column; }
+  .arow { display: flex; align-items: center; background: #131a22; border-radius: 10px; padding: 0 12px; flex: 1;
+    max-height: 62px; margin-bottom: 6px; font-size: 14px; }
+  .arow .ic { width: 28px; font-size: 18px; }
+  .arow .nm { flex: 1; min-width: 0; }
+  .arow .nm small { display: block; color: #7d8b97; font-size: 11px; }
+  .step { display: flex; align-items: center; margin-right: 14px; }
+  .step span { width: 34px; height: 34px; border-radius: 9px; background: #1c252e; display: flex; align-items: center;
+    justify-content: center; font-size: 18px; }
+  .step b { min-width: 84px; text-align: center; font-weight: 500; font-size: 13px; }
+  .sw { width: 44px; height: 24px; border-radius: 12px; background: #2b3742; position: relative; flex: none; }
+  .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: #7d8b97; transition: left .2s; }
+  .sw.on { background: #3ddc84; }
+  .sw.on::after { left: 23px; background: #0b0f14; }
+  .note { font-size: 12px; color: #56636e; padding: 4px; margin-top: auto; }
+
+  /* pop-ups */
+  #toast { position: fixed; left: 50%; top: 10px; -webkit-transform: translate(-50%, -150%); transform: translate(-50%, -150%);
+    background: #1c252e; border: 1px solid #2b3742; color: #dfe7ee; border-radius: 12px; padding: 10px 16px; font-size: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.6); white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis;
+    transition: -webkit-transform .3s, transform .3s; z-index: 20; }
+  #toast.show { -webkit-transform: translate(-50%, 0); transform: translate(-50%, 0); }
+  #toast.bad { background: #3a1418; border-color: #ff6b6b; color: #ffd7d9; }
+  #veil { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(5,8,11,.6); display: none;
+    align-items: center; justify-content: center; z-index: 10; }
+  #sheet { width: 360px; max-width: 92%; background: #131a22; border: 1px solid #2b3742; border-radius: 14px; padding: 16px 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.7); }
+  #sheet h3 { margin: 0 0 4px; font-size: 18px; font-weight: 500; }
+  #sheet p { margin: 0 0 16px; font-size: 13px; color: #9aa7b2; line-height: 1.45; }
+  #sheet .acts { display: flex; justify-content: flex-end; }
+  #sheet .acts span { padding: 10px 18px; border-radius: 9px; font-size: 14px; margin-left: 8px; background: #1c252e; }
+  #sheet .acts span.k { background: #ff6b6b; color: #0b0f14; font-weight: 500; }
+
   @media (orientation: portrait) {
-    body { height: auto; }
+    body { height: auto; min-height: 100%; flex-direction: column; }
+    #main { padding-bottom: 62px; }
+    #cpuname { display: none; }
+    #rail { width: 100%; height: 56px; flex-direction: row; justify-content: space-around; padding: 0; position: fixed;
+      left: 0; bottom: 0; z-index: 5; border-right: 0; border-top: 1px solid #1c252e; }
+    #rail .sp { display: none; }
+    .tab { margin: 0; }
     #grid { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: 150px; }
     #apps { grid-column: span 2; grid-row: span 3; }
+    #vControls { flex-direction: column; }
+    .btns { grid-auto-rows: 80px; }
   }
 </style>
 </head>
 <body>
+<div id="rail">
+  <div class="tab on" data-v="grid"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Monitor</div>
+  <div class="tab" data-v="vControls"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>Controls</div>
+  <div class="tab soon" data-v="deck"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Deck</div>
+  <div class="sp"></div>
+  <div class="tab" data-v="vAlerts"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>Alerts<i class="badge" id="badge"></i></div>
+</div>
+<div id="main">
 <div id="top"><span id="dot"></span><b id="host">PC</b><span id="cpuname"></span><span class="sp"></span><span id="clock"></span></div>
-<div id="grid">
+<div id="grid" class="view on">
   <div class="card">
     <div class="h"><span>CPU</span><span id="cpumhz"></span></div>
     <div class="big" id="cpu">–<small>%</small></div>
@@ -87,8 +192,8 @@
   <div class="card">
     <div class="h"><span>Network</span><span id="nettot"></span></div>
     <div class="two">
-      <div><div class="sub"><span class="arrow" style="color:#3ddc84">&#8595;</span> Download</div><div class="big" style="font-size:18px;white-space:nowrap" id="down">–</div></div>
-      <div><div class="sub"><span class="arrow" style="color:#ffb52e">&#8593;</span> Upload</div><div class="big" style="font-size:18px;white-space:nowrap" id="up">–</div></div>
+      <div><div class="sub"><span class="arrow" style="color:#3ddc84">&#8595;</span> Download</div><div class="big" style="font-size:17px;white-space:nowrap;padding-right:8px" id="down">–</div></div>
+      <div><div class="sub"><span class="arrow" style="color:#ffb52e">&#8593;</span> Upload</div><div class="big" style="font-size:17px;white-space:nowrap" id="up">–</div></div>
     </div>
     <div class="sub">Since boot: &#8595; <b id="recv">–</b> &middot; &#8593; <b id="sent">–</b></div>
     <canvas class="spark" id="sNet"></canvas>
@@ -102,10 +207,44 @@
     <div class="sub" id="os" style="color:#56636e"></div>
   </div>
   <div class="card" id="apps">
-    <div class="h"><span>Top apps</span><span>CPU &nbsp;&nbsp;&nbsp;&nbsp; RAM &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+    <div class="h"><span>Top apps <em style="text-transform:none;letter-spacing:0;font-style:normal;color:#56636e">&middot; hold one to close it</em></span><span>CPU &nbsp;&nbsp;&nbsp;&nbsp; RAM &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
     <div id="applist"></div>
   </div>
 </div>
+<div id="vControls" class="view">
+  <div class="card">
+    <div class="h"><span>Now playing on PC</span><span id="npApp"></span></div>
+    <div class="np" id="np"><div class="art" id="art">&#9835;</div><div style="min-width:0"><div class="song" id="song">Nothing playing</div><div class="artist" id="artist">Play music or a video on your PC</div></div></div>
+    <div class="media">
+      <div class="mb" data-act="prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></div>
+      <div class="mb play" data-act="play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 5l12 7-12 7z"/></svg></div>
+      <div class="mb" data-act="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></div>
+    </div>
+    <div class="h" style="margin-top:auto">Volume</div>
+    <div class="vol">
+      <div class="mute" data-act="mute" id="muteBtn"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6" id="waves"/></svg></div>
+      <input type="range" min="0" max="100" value="50" id="vol"><span class="num" id="volNum">&ndash;</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="h"><span>PC</span><span id="ctlNote"></span></div>
+    <div class="btns">
+      <div class="btn" data-act="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Lock</div>
+      <div class="btn" data-act="screenshot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Screenshot</div>
+      <div class="btn" data-act="pick_app"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 14l2 2 4-4"/></svg>Close an app</div>
+      <div class="btn" data-act="sleep"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Sleep</div>
+      <div class="btn red" data-act="shutdown"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>Shut down</div>
+      <div class="btn red" data-act="restart"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>Restart</div>
+    </div>
+  </div>
+</div>
+<div id="vAlerts" class="view">
+  <div id="alertRows"></div>
+  <div class="note">Nothing shows on the Monitor until something is wrong. Settings are saved on your PC.</div>
+</div>
+</div>
+<div id="toast"></div>
+<div id="veil"><div id="sheet"><h3 id="shT"></h3><p id="shP"></p><div class="acts"><span id="shNo">Cancel</span><span class="k" id="shOk">OK</span></div></div></div>
 <div id="off"><div><b>PC not connected</b>Start the PC Monitor on your laptop.<br>USB: keep the cable plugged in.<br>Wi-Fi: phone and PC on the same network.<br><br>Retrying&hellip;</div></div>
 <script>
 function $(id) { return document.getElementById(id); }
@@ -156,7 +295,7 @@ function dur(s) {
   return (d ? d + 'd ' : '') + h + 'h ' + m + 'm';
 }
 
-var coresBuilt = false;
+var coresBuilt = false, last = null;
 function render(d) {
   var info = d.info;
   $('host').textContent = info.host;
@@ -227,10 +366,14 @@ function render(d) {
   var maxc = 1;
   d.apps.forEach(function (a) { if (a.cpu > maxc) maxc = a.cpu; });
   $('applist').innerHTML = d.apps.map(function (a) {
-    return '<div class="row"><span class="n">' + esc(a.name) + (a.count > 1 ? '<em>×' + a.count + '</em>' : '') +
+    return '<div class="row' + (a.closable ? ' closable' : '') + '" data-exe="' + esc(a.exe || '') + '"><span class="n">' + esc(a.name) + (a.count > 1 ? '<em>×' + a.count + '</em>' : '') +
       '</span><span class="c">' + a.cpu.toFixed(1) + '%</span><span class="cb"><i style="width:' +
       Math.min(100, a.cpu / maxc * 100) + '%;background:' + loadColor(a.cpu) + '"></i></span><span class="m">' + size(a.mem) + '</span></div>';
   }).join('');
+
+  last = d;
+  renderControls(d);
+  checkAlerts(d);
 
   spark('sCpu', [hist.cpu], ['#2b8cff'], 100);
   spark('sRam', [hist.ram], ['#b38cff'], 100);
@@ -240,14 +383,17 @@ function render(d) {
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-var fails = 0;
+var fails = 0, OFF_HTML = $('off').innerHTML;
 function poll() {
   fetch('/api' + location.search, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     fails = 0; $('off').style.display = 'none'; $('dot').style.background = '#3ddc84';
     if (d.ready) render(d);
+    // the PC answers but its numbers stopped changing: PC Monitor is stuck
+    var stale = d.time && (Date.now() / 1000 - d.time > 15);
+    if (stale) { $('off').innerHTML = '<div><b>PC Monitor is stuck</b>The numbers stopped updating.<br>Close the PC Monitor window on your PC and start it again.</div>'; $('off').style.display = 'flex'; }
   }).catch(function () {
     fails++; $('dot').style.background = '#ff6b6b';
-    if (fails >= 3) $('off').style.display = 'flex';
+    if (fails >= 3) { $('off').innerHTML = OFF_HTML; $('off').style.display = 'flex'; }
   }).then(function () { setTimeout(poll, 1000); });
 }
 function tickClock() {
@@ -259,6 +405,194 @@ document.body.addEventListener('click', function () {
   var e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen;
   if (f && !document.fullscreenElement && !document.webkitFullscreenElement) { try { f.call(e); } catch (x) {} }
 });
+
+// ------------------------------------------------------------ v1.1 ----
+var KEY = location.search;
+var OLD_PC = 'Restart PC Monitor on your PC to use the buttons (an older version is running)'; // ?k=token (Wi-Fi) or empty (USB)
+function post(path, obj) {
+  return fetch(path + KEY, { method: 'POST', cache: 'no-store', body: JSON.stringify(obj || {}),
+    headers: { 'Content-Type': 'application/json', 'X-PC-Monitor': '1' } })
+    .then(function (r) {
+      if (r.status === 501) return { ok: false, msg: OLD_PC };
+      return r.json();
+    });
+}
+
+// tabs
+var curView = 'grid';
+function show(v) {
+  if (v === 'deck') { toast('Stream Deck mode is coming in v2 ✨'); return; }
+  curView = v;
+  var tabs = document.querySelectorAll('.tab');
+  for (var i = 0; i < tabs.length; i++) tabs[i].className = 'tab' + (tabs[i].getAttribute('data-v') === v ? ' on' : '') + (tabs[i].getAttribute('data-v') === 'deck' ? ' soon' : '');
+  var vs = document.querySelectorAll('.view');
+  for (var j = 0; j < vs.length; j++) vs[j].className = 'view' + (vs[j].id === v ? ' on' : '');
+  if (v === 'vAlerts') { $('badge').style.display = 'none'; loadSettings(); }
+  try { localStorage.setItem('view', v); } catch (e) {}
+}
+$('rail').addEventListener('click', function (e) {
+  var t = e.target; while (t && !t.getAttribute('data-v')) t = t.parentNode;
+  if (t && t.getAttribute) show(t.getAttribute('data-v'));
+});
+
+// toast + confirm sheet
+var toastTimer;
+function toast(msg, bad) {
+  var t = $('toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = bad ? 'bad' : ''; }, bad ? 7000 : 2500);
+}
+var sheetOk = null;
+function ask(title, text, okLabel, fn) {
+  $('shT').textContent = title; $('shP').innerHTML = text; $('shOk').textContent = okLabel;
+  sheetOk = fn; $('veil').style.display = 'flex';
+}
+function closeSheet() { $('veil').style.display = 'none'; sheetOk = null; }
+$('shNo').addEventListener('click', closeSheet);
+$('veil').addEventListener('click', function (e) { if (e.target === $('veil')) closeSheet(); });
+$('shOk').addEventListener('click', function () { var f = sheetOk; closeSheet(); if (f) f(); });
+
+// controls
+function act(what, value) {
+  if (last && last.controls === undefined) { toast(OLD_PC, true); return Promise.resolve({ ok: false }); }
+  return post('/action', { 'do': what, value: value }).then(function (r) {
+    if (!r.ok || ['lock', 'screenshot', 'sleep', 'shutdown', 'restart', 'close_app'].indexOf(what) >= 0) toast(r.msg, !r.ok);
+    return r;
+  }).catch(function () { toast('PC did not answer', true); });
+}
+var SURE = {
+  shutdown: ['Shut down the PC?', 'Unsaved work will be lost. It shuts down in 10 seconds.', 'Shut down'],
+  restart: ['Restart the PC?', 'Unsaved work will be lost. It restarts in 10 seconds.', 'Restart'],
+  sleep: ['Put the PC to sleep?', 'This phone will lose the connection until the PC wakes up.', 'Sleep']
+};
+$('vControls').addEventListener('click', function (e) {
+  var t = e.target; while (t && t !== this && !t.getAttribute('data-act')) t = t.parentNode;
+  if (!t || t === this) return;
+  var a = t.getAttribute('data-act');
+  if (a === 'pick_app') { show('grid'); toast('Hold an app in “Top apps” to close it'); return; }
+  if (SURE[a]) { ask(SURE[a][0], SURE[a][1], SURE[a][2], function () { act(a); }); return; }
+  act(a);
+  if (a === 'play' && last && last.media) { last.media.playing = !last.media.playing; drawPlay(last.media.playing); }
+});
+var volDrag = false, volTimer = null;
+$('vol').addEventListener('input', function () {
+  volDrag = true; $('volNum').textContent = this.value + '%';
+  var v = this.value; clearTimeout(volTimer);
+  volTimer = setTimeout(function () { act('volume', +v).then(function () { setTimeout(function () { volDrag = false; }, 1500); }); }, 120);
+});
+function drawPlay(playing) {
+  $('playIcon').innerHTML = playing ? '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>' : '<path d="M7 5l12 7-12 7z"/>';
+}
+function renderControls(d) {
+  var m = d.media;
+  $('song').textContent = m && m.title ? m.title : 'Nothing playing';
+  $('artist').textContent = m ? (m.artist || '') : 'Play music or a video on your PC';
+  $('npApp').textContent = m ? m.app : '';
+  $('art').textContent = m && m.app ? m.app.charAt(0).toUpperCase() : '♫';
+  drawPlay(m && m.playing);
+  var v = d.volume;
+  if (v && !volDrag) { $('vol').value = v.level; $('volNum').textContent = v.level + '%'; }
+  if (!v) $('volNum').textContent = '–';
+  $('muteBtn').className = 'mute' + (v && v.muted ? ' on' : '');
+  $('waves').style.display = v && v.muted ? 'none' : '';
+  $('ctlNote').textContent = d.controls === undefined ? 'Restart PC Monitor on your PC' : (d.controls ? '' : 'Windows only');
+  $('ctlNote').style.color = d.controls === undefined ? '#ffb52e' : '';
+}
+
+// hold an app to close it
+var holdT = null;
+function holdStart(e) {
+  var t = e.target; while (t && t.className && t.className.indexOf && t.className.indexOf('row') < 0) t = t.parentNode;
+  if (!t || !t.getAttribute) return;
+  var exe = t.getAttribute('data-exe'), name = t.querySelector('.n').firstChild.textContent;
+  clearTimeout(holdT);
+  holdT = setTimeout(function () {
+    if (t.className.indexOf('closable') < 0) { toast(name + ' is part of Windows, so it stays open'); return; }
+    if (window.PCMonitor && PCMonitor.buzz) PCMonitor.buzz(40);
+    var a = null; (last ? last.apps : []).forEach(function (x) { if (x.exe === exe) a = x; });
+    ask('Close ' + name + '?', (a ? a.count + ' process' + (a.count > 1 ? 'es' : '') + ' &middot; ' + size(a.mem) + ' RAM &middot; ' + a.cpu.toFixed(1) + '% CPU<br>' : '') +
+      'Unsaved work in ' + esc(name) + ' may be lost.', 'Close app', function () { act('close_app', exe); });
+  }, 550);
+}
+function holdEnd() { clearTimeout(holdT); }
+var al = $('applist');
+al.addEventListener('touchstart', holdStart); al.addEventListener('touchend', holdEnd);
+al.addEventListener('touchmove', holdEnd); al.addEventListener('touchcancel', holdEnd);
+al.addEventListener('mousedown', holdStart); al.addEventListener('mouseup', holdEnd); al.addEventListener('mouseleave', holdEnd);
+al.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+// alerts
+var RULES = [
+  { k: 'gpu_temp', ic: '🔥', name: 'GPU too hot', how: 'beep + red banner', unit: ' °C', step: 5, min: 50, max: 100, word: 'above' },
+  { k: 'ram', ic: '🧠', name: 'RAM almost full', how: 'beep + red banner', unit: ' %', step: 5, min: 50, max: 99, word: 'above' },
+  { k: 'ssd_free_gb', ic: '💾', name: 'SSD space low', how: 'banner, once a day', unit: ' GB', step: 5, min: 5, max: 200, word: 'under' },
+  { k: 'battery', ic: '🔋', name: 'Laptop battery low', how: 'beep + banner, on battery only', unit: ' %', step: 5, min: 5, max: 80, word: 'under' }
+];
+var settings = null, editing = 0; // editing: changes not yet saved on the PC
+function loadSettings() {
+  return fetch('/settings' + KEY, { cache: 'no-store' }).then(function (r) { return r.json(); })
+    .then(function (s) { if (!editing) { settings = s; drawSettings(); } }).catch(function () {});
+}
+function drawSettings() {
+  if (!settings) return;
+  $('alertRows').innerHTML = RULES.map(function (r) {
+    var s = settings[r.k];
+    return '<div class="arow" data-k="' + r.k + '"><span class="ic">' + r.ic + '</span><span class="nm">' + r.name + '<small>' + r.how +
+      '</small></span><span class="step"><span data-d="-1">&minus;</span><b>' + r.word + ' ' + Math.round(s.limit) + r.unit +
+      '</b><span data-d="1">+</span></span><span class="sw' + (s.on ? ' on' : '') + '" data-sw="1"></span></div>';
+  }).join('');
+}
+var saveT = null;
+$('alertRows').addEventListener('click', function (e) {
+  var t = e.target, row = t; while (row && !row.getAttribute('data-k')) row = row.parentNode;
+  if (!row || !settings) return;
+  var k = row.getAttribute('data-k'), r = null; RULES.forEach(function (x) { if (x.k === k) r = x; });
+  if (t.getAttribute('data-d')) settings[k].limit = Math.max(r.min, Math.min(r.max, settings[k].limit + r.step * +t.getAttribute('data-d')));
+  else if (t.getAttribute('data-sw')) settings[k].on = !settings[k].on;
+  else return;
+  drawSettings();
+  var mine = ++editing;
+  clearTimeout(saveT); saveT = setTimeout(function () {
+    post('/settings', settings).then(function (s) {
+      if (mine === editing) { editing = 0; settings = s; drawSettings(); } // ignore if you tapped again meanwhile
+    }, function () { if (mine === editing) editing = 0; toast('Could not save. Is the PC connected?', true); });
+  }, 400);
+});
+
+var over = {}, lastFired = {};
+function beep() {
+  if (window.PCMonitor && PCMonitor.alarm) { try { PCMonitor.alarm(); return; } catch (e) {} }
+  try {
+    var C = window.AudioContext || window.webkitAudioContext, c = new C(), o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.value = 0.2;
+    o.start(); setTimeout(function () { o.stop(); c.close(); }, 350);
+  } catch (e) {}
+}
+function fire(k, msg, sound, every) {
+  var now = Date.now();
+  if (lastFired[k] && now - lastFired[k] < every) return;
+  lastFired[k] = now;
+  toast(msg, true);
+  if (curView !== 'vAlerts') $('badge').style.display = 'block';
+  if (sound) beep();
+}
+function check(k, bad, need, msg, sound, every) {
+  // must stay bad for `need` seconds, so short spikes don't beep
+  if (!bad) { over[k] = 0; return; }
+  if (!over[k]) over[k] = Date.now();
+  if (Date.now() - over[k] >= (need - 1) * 1000) fire(k, msg, sound, every);
+}
+function checkAlerts(d) {
+  if (!settings) return;
+  var s = settings, g = d.gpu, dr = d.disk.drives[0], b = d.battery;
+  check('gpu_temp', s.gpu_temp.on && g && g.temp >= s.gpu_temp.limit, 5, '🔥 GPU is hot: ' + (g ? Math.round(g.temp) : '') + ' °C', true, 300000);
+  check('ram', s.ram.on && d.ram.percent >= s.ram.limit, 10, '🧠 RAM is ' + Math.round(d.ram.percent) + '% full. Close something?', true, 300000);
+  check('ssd_free_gb', s.ssd_free_gb.on && dr && dr.free / 1073741824 < s.ssd_free_gb.limit, 1, '💾 SSD space low: only ' + (dr ? gb(dr.free) : '') + ' free', false, 86400000);
+  check('battery', s.battery.on && b && !b.plugged && b.percent <= s.battery.limit, 3, '🔋 Laptop battery at ' + (b ? Math.round(b.percent) : '') + '%. Plug it in!', true, 600000);
+}
+
+loadSettings();
+setInterval(loadSettings, 60000);
+try { var sv = localStorage.getItem('view'); if (sv && sv !== 'deck' && $(sv)) show(sv); } catch (e) {}
 poll();
 </script>
 </body>

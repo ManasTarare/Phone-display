@@ -15,3 +15,5 @@ __pycache__/
 *.pyc
 Thumbs.db
 desktop.ini
+pcmonitor/alerts.json
+pcmonitor/error.log
