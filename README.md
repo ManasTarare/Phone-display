@@ -27,6 +27,7 @@ No cloud. No account. No ads. A **tiny Android app** plus one Python script on y
 - 🎛️ **Controls tab** *(new in v1.1)*: see what's playing (Spotify, YouTube…), play / pause / skip, volume slider, mute, plus Lock · Screenshot · Sleep · Shut down · Restart buttons
 - ✋ **Hold an app to close it** *(v1.1)*: long-press a frozen app in *Top apps* → **Close app**. Windows system processes are protected.
 - 🔔 **Alerts** *(v1.1)*: beep + vibrate + red banner when the GPU runs hot, RAM is full, the SSD is low or the laptop battery is low. Pick the limits in the Alerts tab.
+- 🤖 **Claude tab** *(new, optional)*: see how much of your Claude 5-hour and weekly limits is left, with a little animated bot. It only appears if [Claude Code](https://claude.com/claude-code) is installed and signed in on the PC. It uses Claude Code's own `/usage` command, so PC Monitor never reads your Claude password or login key. Not an official Anthropic feature.
 - 🔍 **Finds your PC automatically** on Wi-Fi. No IP addresses to type.
 - 🔌 Works over **USB cable** too (no Wi-Fi needed)
 - 🔒 **Private**: stats never leave your network. New phones need your OK on the PC (press **Y**), like pairing a Bluetooth device.
@@ -141,6 +142,7 @@ The APK appears as `pcmonitor/PC-Monitor.apk`.
 
 - [x] 🎛️ Remote buttons: lock, sleep, volume, media controls *(v1.1)*
 - [x] 🔔 Alerts when the PC runs hot or RAM is full *(v1.1)*
+- [x] 🤖 Claude usage tab
 - [ ] 🎹 Stream Deck–style macro pad
 - [ ] 🟥 AMD / Intel GPU stats
 - [ ] 🐧 Linux & macOS support

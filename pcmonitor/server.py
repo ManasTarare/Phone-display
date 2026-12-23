@@ -13,6 +13,7 @@ import os
 import platform
 import re
 import secrets
+import shutil
 import socket
 import subprocess
 import sys
@@ -445,6 +446,73 @@ def top_apps(procs_cache, n_cpu):
     return lst[:12], len(seen)
 
 
+# ------------------------------------------------------- Claude usage ----
+# Claude Code keeps the plan limits in ~/.claude.json. Its own "/usage" command refreshes them
+# without calling the AI. PC Monitor never reads the Claude password or login key.
+CLAUDE_JSON = os.path.join(os.path.expanduser("~"), ".claude.json")
+CLAUDE_EVERY = 120  # seconds between refreshes, and only while the Claude tab is open
+
+
+class ClaudeUsage:
+    def __init__(self):
+        self.exe = shutil.which("claude") or next(
+            (p for p in (os.path.join(os.path.expanduser("~"), ".local", "bin", n) for n in ("claude.exe", "claude"))
+             if os.path.exists(p)), None)
+        self.available = bool(self.exe and os.path.exists(CLAUDE_JSON))
+        self.lock = threading.Lock()
+        self.busy = False
+        self.tried = 0.0
+        self.free = True  # turned off for good if a refresh ever costs anything
+
+    def _refresh(self):
+        try:
+            import tempfile
+            cwd = os.path.join(tempfile.gettempdir(), "pc-monitor-claude")
+            os.makedirs(cwd, exist_ok=True)
+            out = subprocess.run([self.exe, "-p", "/usage", "--output-format", "json",
+                                  "--no-session-persistence", "--strict-mcp-config"],
+                                 cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, timeout=45,
+                                 creationflags=NO_WINDOW)
+            res = json.loads(out.stdout.decode("utf-8", "replace"))
+            if res.get("num_turns") or res.get("total_cost_usd"):
+                self.free = False
+        except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+            pass  # keep showing the last saved numbers
+        finally:
+            self.busy = False
+
+    def get(self):
+        if not self.available:
+            return {"available": False}
+        with self.lock:
+            if self.free and not self.busy and time.time() - self.tried > CLAUDE_EVERY:
+                self.busy, self.tried = True, time.time()
+                threading.Thread(target=self._refresh, daemon=True).start()
+        try:
+            with open(CLAUDE_JSON, encoding="utf-8") as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            return {"available": True, "error": "read"}  # being rewritten right now; the phone asks again
+        acc = d.get("oauthAccount") or {}
+        cache = d.get("cachedUsageUtilization") or {}
+        if cache.get("accountUuid") != acc.get("accountUuid"):
+            cache = {}  # numbers saved for another account
+        use = cache.get("utilization") or {}
+
+        def window(key):
+            w = use.get(key) or {}
+            if w.get("utilization") is None:
+                return None
+            return {"used": w["utilization"], "resets_at": w.get("resets_at")}
+
+        return {"available": True, "email": acc.get("emailAddress"),
+                "plan": str(acc.get("organizationType") or "").replace("claude_", "").replace("_", " ").title(),
+                "five_hour": window("five_hour"), "seven_day": window("seven_day"),
+                "updated": (cache.get("fetchedAtMs") or 0) / 1000 or None}
+
+
+claude = ClaudeUsage()
+
 ERROR_LOG = os.path.join(HERE, "error.log")
 
 
@@ -531,6 +599,7 @@ def _sampler():
             "volume": volume,
             "media": media["now"],
             "controls": IS_WIN,
+            "claude": claude.available,
         }
         with lock:
             state.clear()
@@ -592,6 +661,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, body, "application/json")
         elif path == "/settings":
             self._json(200, load_alerts())
+        elif path == "/claude":
+            self._json(200, claude.get())
         elif path in ("/", "/index.html"):
             with open(os.path.join(HERE, "index.html"), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")

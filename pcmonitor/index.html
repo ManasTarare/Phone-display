@@ -117,6 +117,53 @@
   .sw.on::after { left: 23px; background: #0b0f14; }
   .note { font-size: 12px; color: #56636e; padding: 4px; margin-top: auto; }
 
+  /* claude */
+  #tabClaude { display: none; }
+  #tabClaude svg { fill: currentColor; stroke: none; }
+  #tabClaude.on { background: #2e1d17; color: #e08a6b; }
+  #vClaude .card { min-width: 0; }
+  #clBot { width: 38%; margin-right: 6px; align-items: center; justify-content: center; text-align: center; }
+  #vClaude .lims { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #vClaude .lim { flex: 1; justify-content: center; padding: 8px 18px; margin-bottom: 6px; }
+  #vClaude .left { font-size: 44px; font-weight: 300; line-height: 1.1; margin: 2px 0 6px; }
+  #vClaude .left small { font-size: 16px; color: #9aa7b2; margin-left: 6px; }
+  #vClaude .bar { height: 10px; border-radius: 5px; margin: 0 0 8px; }
+  #vClaude .bar i { border-radius: 5px; background: #d97757; }
+  #vClaude .meta { display: flex; justify-content: space-between; font-size: 13px; color: #9aa7b2; }
+  #clMail { font-size: 13px; color: #dfe7ee; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #clSay { font-size: 13px; color: #e08a6b; min-height: 18px; margin: 4px 0 10px; }
+  #clPlan { font-size: 11px; color: #e08a6b; background: #2e1d17; border-radius: 10px; padding: 3px 10px; margin-top: 7px; }
+  #clAge { font-size: 11px; color: #7d8b97; text-align: right; padding: 0 4px 2px; }
+  #bot { width: 170px; max-width: 80%; height: auto; }
+  #bot .px { fill: #d97757; }
+  #bot .eye { fill: #0b0f14; }
+  #bot .shut, #bot .zz { opacity: 0; }
+  #bot .zz { fill: #7d8b97; font-size: 2px; font-family: monospace; }
+  #botAll { -webkit-animation: bob 1.6s steps(2) infinite; animation: bob 1.6s steps(2) infinite; }
+  #armL { -webkit-animation: wave 1.2s steps(2) infinite; animation: wave 1.2s steps(2) infinite; }
+  #armR { -webkit-animation: wave 1.2s steps(2) .6s infinite; animation: wave 1.2s steps(2) .6s infinite; }
+  #bot .open { -webkit-animation: blink 4s infinite; animation: blink 4s infinite; }
+  #bot .shut { -webkit-animation: blinkShut 4s infinite; animation: blinkShut 4s infinite; }
+  #bot.tired #botAll { -webkit-animation-duration: 3.2s; animation-duration: 3.2s; }
+  #bot.tired #armL, #bot.tired #armR, #bot.sleep #armL, #bot.sleep #armR { -webkit-animation: none; animation: none; }
+  #bot.sleep #botAll { -webkit-animation-duration: 5s; animation-duration: 5s; }
+  #bot.sleep .open { -webkit-animation: none; animation: none; opacity: 0; }
+  #bot.sleep .shut { -webkit-animation: none; animation: none; opacity: 1; }
+  #bot.sleep .zz { -webkit-animation: zz 3s infinite; animation: zz 3s infinite; }
+  #bot.jump #botAll { -webkit-animation: hop .35s ease-out 3; animation: hop .35s ease-out 3; }
+  @-webkit-keyframes bob { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(1px); } }
+  @keyframes bob { from { transform: translateY(0); } to { transform: translateY(1px); } }
+  @-webkit-keyframes wave { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(-2px); } }
+  @keyframes wave { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+  @-webkit-keyframes hop { 0%, 100% { -webkit-transform: translateY(0); } 50% { -webkit-transform: translateY(-2.5px); } }
+  @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+  @-webkit-keyframes blink { 0%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
+  @keyframes blink { 0%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
+  @-webkit-keyframes blinkShut { 0%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
+  @keyframes blinkShut { 0%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
+  @-webkit-keyframes zz { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes zz { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+
   /* pop-ups */
   #toast { position: fixed; left: 50%; top: 10px; -webkit-transform: translate(-50%, -150%); transform: translate(-50%, -150%);
     background: #1c252e; border: 1px solid #2b3742; color: #dfe7ee; border-radius: 12px; padding: 10px 16px; font-size: 14px;
@@ -144,7 +191,9 @@
     .tab { margin: 0; }
     #grid { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: 150px; }
     #apps { grid-column: span 2; grid-row: span 3; }
-    #vControls { flex-direction: column; }
+    #vControls, #vClaude { flex-direction: column; }
+    #clBot { width: 100%; margin: 0 0 6px; padding: 18px; }
+    #vClaude .lim { padding: 16px 18px; }
     .btns { grid-auto-rows: 80px; }
   }
 </style>
@@ -154,6 +203,7 @@
   <div class="tab on" data-v="grid"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Monitor</div>
   <div class="tab" data-v="vControls"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>Controls</div>
   <div class="tab soon" data-v="deck"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Deck</div>
+  <div class="tab" data-v="vClaude" id="tabClaude"><svg viewBox="0 0 16 12"><path fill-rule="evenodd" d="M3 1h10v3h2v2h-2v2h-1v2h-1V8h-1v2H9V8H7v2H6V8H5v2H4V8H3V6H1V4h2zM5 3v2h1V3zM10 3v2h1V3z"/></svg>Claude</div>
   <div class="sp"></div>
   <div class="tab" data-v="vAlerts"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>Alerts<i class="badge" id="badge"></i></div>
 </div>
@@ -236,6 +286,33 @@
       <div class="btn red" data-act="shutdown"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>Shut down</div>
       <div class="btn red" data-act="restart"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>Restart</div>
     </div>
+  </div>
+</div>
+<div id="vClaude" class="view">
+  <div class="card" id="clBot">
+    <svg id="bot" viewBox="0 -2 16 14">
+      <rect x="3" y="11" width="10" height=".6" fill="#0b0f14"/>
+      <g id="botAll">
+        <rect class="px" x="3" y="1" width="10" height="7"/>
+        <rect class="px" x="4" y="8" width="1" height="2"/><rect class="px" x="6" y="8" width="1" height="2"/>
+        <rect class="px" x="9" y="8" width="1" height="2"/><rect class="px" x="11" y="8" width="1" height="2"/>
+        <g id="armL"><rect class="px" x="1" y="4" width="2.1" height="2"/></g>
+        <g id="armR"><rect class="px" x="12.9" y="4" width="2.1" height="2"/></g>
+        <g class="open"><rect class="eye" x="5" y="3" width="1" height="2"/><rect class="eye" x="10" y="3" width="1" height="2"/></g>
+        <g class="shut"><rect class="eye" x="4.6" y="4.2" width="1.8" height=".6"/><rect class="eye" x="9.6" y="4.2" width="1.8" height=".6"/></g>
+      </g>
+      <text class="zz" x="13" y="1">z z</text>
+    </svg>
+    <div id="clSay"></div>
+    <div id="clMail"></div>
+    <div id="clPlan"></div>
+  </div>
+  <div class="lims">
+    <div class="card lim"><div class="h">5-hour limit</div><div class="left" id="cl5">&ndash;</div>
+      <div class="bar"><i id="cl5b"></i></div><div class="meta"><span id="cl5u"></span><span id="cl5r"></span></div></div>
+    <div class="card lim"><div class="h">Weekly &middot; all models</div><div class="left" id="cl7">&ndash;</div>
+      <div class="bar"><i id="cl7b"></i></div><div class="meta"><span id="cl7u"></span><span id="cl7r"></span></div></div>
+    <div id="clAge"></div>
   </div>
 </div>
 <div id="vAlerts" class="view">
@@ -387,7 +464,11 @@ var fails = 0, OFF_HTML = $('off').innerHTML;
 function poll() {
   fetch('/api' + location.search, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     fails = 0; $('off').style.display = 'none'; $('dot').style.background = '#3ddc84';
-    if (d.ready) render(d);
+    if (d.ready) {
+      render(d);
+      $('tabClaude').style.display = d.claude ? 'flex' : 'none';
+      if (!d.claude && curView === 'vClaude') show('grid');
+    }
     // the PC answers but its numbers stopped changing: PC Monitor is stuck
     var stale = d.time && (Date.now() / 1000 - d.time > 15);
     if (stale) { $('off').innerHTML = '<div><b>PC Monitor is stuck</b>The numbers stopped updating.<br>Close the PC Monitor window on your PC and start it again.</div>'; $('off').style.display = 'flex'; }
@@ -427,12 +508,58 @@ function show(v) {
   for (var i = 0; i < tabs.length; i++) tabs[i].className = 'tab' + (tabs[i].getAttribute('data-v') === v ? ' on' : '') + (tabs[i].getAttribute('data-v') === 'deck' ? ' soon' : '');
   var vs = document.querySelectorAll('.view');
   for (var j = 0; j < vs.length; j++) vs[j].className = 'view' + (vs[j].id === v ? ' on' : '');
+  if (v === 'vClaude') loadClaude();
   if (v === 'vAlerts') { $('badge').style.display = 'none'; loadSettings(); }
   try { localStorage.setItem('view', v); } catch (e) {}
 }
 $('rail').addEventListener('click', function (e) {
   var t = e.target; while (t && !t.getAttribute('data-v')) t = t.parentNode;
   if (t && t.getAttribute) show(t.getAttribute('data-v'));
+});
+
+// claude usage (read from Claude Code on the PC)
+var clTimer, clData = null;
+function loadClaude() {
+  clearTimeout(clTimer);
+  if (curView !== 'vClaude') return;
+  fetch('/claude' + KEY, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
+    if (!c.error) { clData = c; drawClaude(); }
+  }).catch(function () {}).then(function () { clearTimeout(clTimer); clTimer = setTimeout(loadClaude, 5000); });
+}
+function until(ms) {
+  var m = Math.max(1, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  return d ? d + 'd ' + h + 'h' : (h ? h + 'h ' + m % 60 + 'm' : m + 'm');
+}
+function drawLimit(id, w, week) {
+  if (!w) { $(id).textContent = '–'; $(id + 'b').style.width = '0'; $(id + 'u').textContent = 'No numbers yet'; $(id + 'r').textContent = ''; return null; }
+  var at = w.resets_at ? new Date(w.resets_at) : null, over = at && at.getTime() <= Date.now();
+  var used = over ? 0 : Math.max(0, Math.min(100, Math.round(w.used)));
+  $(id).innerHTML = (100 - used) + '%<small>left</small>';
+  $(id).style.color = used >= 90 ? '#ff6b6b' : (used >= 75 ? '#ffb52e' : '');
+  $(id + 'b').style.width = used + '%';
+  $(id + 'b').style.background = used >= 90 ? '#ff6b6b' : (used >= 75 ? '#ffb52e' : '');
+  $(id + 'u').textContent = used + '% used';
+  var t = at ? at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  if (at && week) t = at.toLocaleDateString([], { weekday: 'short' }) + ' ' + t;
+  $(id + 'r').textContent = over ? 'Limit has reset' : (at ? 'Resets ' + t + ' · in ' + until(at.getTime() - Date.now()) : '');
+  return used;
+}
+function drawClaude() {
+  var c = clData; if (!c || !c.available) return;
+  var a = drawLimit('cl5', c.five_hour, false), b = drawLimit('cl7', c.seven_day, true);
+  $('clMail').textContent = c.email || 'Not signed in to Claude Code';
+  $('clPlan').textContent = c.plan ? c.plan + ' plan' : ''; $('clPlan').style.display = c.plan ? '' : 'none';
+  var top = Math.max(a || 0, b || 0), known = a !== null || b !== null;
+  var mood = top >= 100 ? 'sleep' : (top >= 80 ? 'tired' : '');
+  if ($('bot').getAttribute('class') !== 'jump') $('bot').setAttribute('class', mood);
+  $('clSay').textContent = !known ? 'Waiting for numbers…' : (top >= 100 ? 'Limit reached. Resting…' : (top >= 80 ? 'Running low, take it easy' : 'Ready to work!'));
+  var age = c.updated ? Date.now() / 1000 - c.updated : null;
+  $('clAge').textContent = age === null ? 'Open Claude Code on your PC once to load the numbers'
+    : (age < 90 ? 'Updated just now' : 'Updated ' + until(age * 1000) + ' ago');
+}
+$('bot').addEventListener('click', function () {
+  $('bot').setAttribute('class', 'jump');
+  setTimeout(function () { $('bot').setAttribute('class', ''); drawClaude(); }, 1100);
 });
 
 // toast + confirm sheet
