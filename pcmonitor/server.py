@@ -7,6 +7,7 @@ Run:   python server.py               Wi-Fi + USB (default)
 Pairing: the first time a phone opens the app, this window asks "Allow? (Y/N)".
 Press Y and that phone is remembered (paired-phones.json). Delete that file to forget all phones.
 """
+import ctypes
 import hmac
 import json
 import os
@@ -188,13 +189,15 @@ def static_info():
 
 
 def nvidia():
-    """NVIDIA GPU stats, if nvidia-smi is available. Other GPUs show as 'idle / no data'."""
+    """NVIDIA GPU stats, if nvidia-smi is available. Other GPUs are read by WindowsGpu."""
     out = run(["nvidia-smi",
                "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,fan.speed",
                "--format=csv,noheader,nounits"], timeout=4)
     if not out:
         return None
     p = [x.strip() for x in out.splitlines()[0].split(",")]
+    if len(p) < 6:  # an error message instead of numbers
+        return None
 
     def num(s):
         try:
@@ -203,6 +206,138 @@ def nvidia():
             return None
     return {"name": p[0], "util": num(p[1]), "mem_used": num(p[2]), "mem_total": num(p[3]),
             "temp": num(p[4]), "power": num(p[5]), "fan": num(p[6]) if len(p) > 6 else None}
+
+
+class WindowsGpu:
+    """Usage and memory of any GPU (AMD, Intel...), from the counters Task Manager uses. No temperature."""
+
+    LUID = re.compile(r"luid_0x([0-9a-f]+)_0x([0-9a-f]+)_phys_\d+(?:_eng_(\d+))?", re.I)
+
+    def __init__(self):
+        self.query = None
+        self.failed = not IS_WIN
+        self.cards = []
+
+    @staticmethod
+    def adapters():
+        """Real graphics cards, from DXGI: [{"luid", "name", "dedicated", "shared"}] (bytes)."""
+        import ctypes as C
+
+        class Desc(C.Structure):
+            _fields_ = [("name", C.c_wchar * 128), ("vendor", C.c_uint), ("device", C.c_uint), ("sub", C.c_uint),
+                        ("rev", C.c_uint), ("dedicated", C.c_size_t), ("system", C.c_size_t), ("shared", C.c_size_t),
+                        ("low", C.c_uint), ("high", C.c_int), ("flags", C.c_uint)]
+
+        def call(obj, index, *args, types=()):  # call a COM method by its position
+            table = C.cast(obj, C.POINTER(C.POINTER(C.c_void_p))).contents
+            return C.WINFUNCTYPE(C.c_long, C.c_void_p, *types)(table[index])(obj, *args)
+
+        iid = (C.c_ubyte * 16)(*bytes.fromhex("78ae0a776ff2ba4da829253c83d1b387"))  # IDXGIFactory1
+        factory, found = C.c_void_p(), []
+        if C.WinDLL("dxgi").CreateDXGIFactory1(iid, C.byref(factory)) != 0:
+            return found
+        for i in range(16):
+            card, d = C.c_void_p(), Desc()
+            if call(factory, 12, i, C.byref(card), types=(C.c_uint, C.c_void_p)) != 0:  # EnumAdapters1
+                break
+            ok = call(card, 10, C.byref(d), types=(C.c_void_p,)) == 0  # GetDesc1
+            call(card, 2)  # Release
+            if ok and not d.flags & 2 and d.vendor != 0x1414:  # skip software renderers
+                found.append({"luid": (d.high & 0xFFFFFFFF, d.low), "dedicated": d.dedicated, "shared": d.shared,
+                              "name": re.sub(r"\((R|TM|C)\)", "", d.name, flags=re.I).strip()})
+        call(factory, 2)
+        return found
+
+    def _open(self):
+        import ctypes as C
+        class Value(C.Structure):
+            _fields_ = [("status", C.c_uint), ("num", C.c_double)]
+
+        class Item(C.Structure):
+            _fields_ = [("name", C.c_wchar_p), ("value", Value)]
+
+        self.items = C.POINTER(Item)  # made once: ctypes never frees new types
+        self.pdh = C.WinDLL("pdh")
+        self.query = C.c_void_p()
+        self.pdh.PdhOpenQueryW(None, None, C.byref(self.query))
+        self.counters = {}
+        for key, path in (("util", r"\GPU Engine(*)\Utilization Percentage"),
+                          ("dedicated", r"\GPU Adapter Memory(*)\Dedicated Usage"),
+                          ("shared", r"\GPU Adapter Memory(*)\Shared Usage")):
+            h = C.c_void_p()
+            if self.pdh.PdhAddEnglishCounterW(self.query, path, None, C.byref(h)) != 0:
+                raise OSError("no GPU counters on this Windows")
+            self.counters[key] = h
+        self.pdh.PdhCollectQueryData(self.query)  # usage needs two readings
+
+    def _values(self, key):
+        import ctypes as C
+
+        size, count = C.c_uint(0), C.c_uint(0)
+        get, h = self.pdh.PdhGetFormattedCounterArrayW, self.counters[key]
+        get(h, 0x200, C.byref(size), C.byref(count), None)
+        if not size.value:
+            return []
+        buf = C.create_string_buffer(size.value)
+        if get(h, 0x200, C.byref(size), C.byref(count), buf) != 0:
+            return []
+        items = C.cast(buf, self.items)
+        return [(items[i].name, items[i].value.num) for i in range(count.value) if items[i].value.status in (0, 1)]
+
+    def read(self):
+        """(main GPU, graphics built into the CPU if there is a separate card too). Either can be None."""
+        if self.failed:
+            return None, None
+        try:
+            if self.query is None:
+                self._open()
+                self.cards = self.adapters()
+                return None, None
+            return self._read()
+        except Exception:
+            self.failed = True
+            log_error("gpu counters")
+            return None, None
+
+    def _read(self):
+        if not self.cards:
+            return None, None
+        self.pdh.PdhCollectQueryData(self.query)
+        values = []
+        for key in ("util", "dedicated", "shared"):
+            for name, num in self._values(key):
+                m = self.LUID.search(name)
+                if m:
+                    values.append((key, (int(m.group(1), 16), int(m.group(2), 16)), m.group(3), num))
+        cards = sorted(self.cards, key=lambda a: -a["dedicated"])  # the graphics card wins over built-in graphics
+        main = self._stats(cards[0], values)
+        if main is None:  # ids change after a driver update
+            self.cards = self.adapters()
+        built_in = [a for a in cards[1:] if a["dedicated"] < 1 << 30]
+        return main, self._stats(built_in[0], values) if built_in else None
+
+    @staticmethod
+    def _stats(card, values):
+        engines, mem, seen = {}, {"dedicated": 0, "shared": 0}, False
+        for key, luid, engine, num in values:
+            if luid != card["luid"]:
+                continue
+            seen = True
+            if key == "util":  # one entry per program: add them up per engine
+                engines[engine] = engines.get(engine, 0) + num
+            else:
+                mem[key] += num
+        if not seen:
+            return None
+        own = card["dedicated"] >= 1 << 30  # built-in graphics borrow normal RAM instead
+        used = mem["dedicated"] + (0 if own else mem["shared"])
+        total = card["dedicated"] + (0 if own else card["shared"])
+        return {"name": card["name"], "util": min(100.0, max(engines.values(), default=0.0)),
+                "mem_used": used / 1048576, "mem_total": total / 1048576, "mem_shared": not own,
+                "temp": None, "power": None, "fan": None}
+
+
+windows_gpu = WindowsGpu()
 
 
 # ------------------------------------------------------- remote controls ----
@@ -382,6 +517,8 @@ DEFAULT_ALERTS = {
     "ram": {"on": True, "limit": 90},
     "ssd_free_gb": {"on": True, "limit": 20},
     "battery": {"on": False, "limit": 20},
+    "claude_done": {"on": True, "limit": 0},
+    "birthday": {"on": False, "limit": 33},  # month * 32 + day
 }
 
 
@@ -511,7 +648,82 @@ class ClaudeUsage:
                 "updated": (cache.get("fetchedAtMs") or 0) / 1000 or None}
 
 
+class ClaudeActivity:
+    """What Claude is doing on this PC: "work", "wait" (needs your answer), "play" (open, idle) or "nap" (closed).
+
+    Claude Code (terminal, VS Code, desktop app) keeps one small status file per open session.
+    Only the status is used; chats are never opened.
+    """
+
+    FOLDER = os.path.join(os.path.expanduser("~"), ".claude", "sessions")
+
+    def __init__(self):
+        self.names = {}  # pid -> program name, for open windows
+
+    def sessions(self):
+        """[(status, started by)] of sessions whose program is still running."""
+        found = []
+        try:
+            files = [f for f in os.listdir(self.FOLDER) if f.endswith(".json")]
+        except OSError:
+            return found
+        for name in files:
+            try:
+                with open(os.path.join(self.FOLDER, name), encoding="utf-8") as f:
+                    d = json.load(f)
+                if "pc-monitor-claude" in str(d.get("cwd")):  # our own usage check
+                    continue
+                if not re.search("claude|node|bun", psutil.Process(int(d["pid"])).name(), re.I):
+                    continue
+                found.append((d.get("status"), str(d.get("entrypoint"))))
+            except (OSError, ValueError, KeyError, TypeError, AttributeError, psutil.Error):
+                continue  # closed, or being rewritten right now
+        return found
+
+    def window_open(self):
+        """Is the Claude desktop app on screen or minimized? (Closed to the tray doesn't count.)"""
+        if not IS_WIN:
+            return False
+        user32, pids = ctypes.windll.user32, set()
+
+        def each(hwnd, _):
+            if user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd):
+                pid = ctypes.c_ulong()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                pids.add(pid.value)
+            return True
+        user32.EnumWindows(ENUM_WINDOWS(each), 0)
+        self.names = {p: n for p, n in self.names.items() if p in pids}
+        for p in pids - set(self.names):
+            try:
+                self.names[p] = psutil.Process(p).name().lower()
+            except psutil.Error:
+                pass
+        return "claude.exe" in self.names.values()
+
+    def get(self):
+        """(what he is doing, how many sessions are working, how many wait for you)"""
+        try:
+            sessions = self.sessions()
+            states = [st for st, _ in sessions]
+            busy, waiting = states.count("busy"), states.count("waiting")
+            if waiting:
+                now = "wait"
+            elif busy:
+                now = "work"
+            # The desktop app keeps idle sessions in the background, so there its window decides.
+            elif any(by != "claude-desktop" for _, by in sessions) or self.window_open():
+                now = "play"
+            else:
+                now = "nap"
+            return now, busy, waiting
+        except Exception:
+            return None, 0, 0
+
+
+ENUM_WINDOWS = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p) if IS_WIN else None
 claude = ClaudeUsage()
+claude_activity = ClaudeActivity()
 
 ERROR_LOG = os.path.join(HERE, "error.log")
 
@@ -546,7 +758,7 @@ def _sampler():
     net0 = psutil.net_io_counters()
     disk0 = psutil.disk_io_counters()
     t0 = time.time()
-    gpu, apps, nproc = None, [], 0
+    gpu, igpu, apps, nproc = None, None, [], 0
     tick = 0
     while True:
         time.sleep(1)
@@ -562,8 +774,10 @@ def _sampler():
         except Exception:
             freq = None
         if tick % 2 == 0:
-            gpu = nvidia()
+            main_gpu, igpu = windows_gpu.read()
+            gpu = nvidia() or main_gpu
             apps, nproc = top_apps(procs_cache, n_cpu)
+        doing, busy, waiting = claude_activity.get() if claude.available else (None, 0, 0)
         volume = audio.get() if audio else None
         drives = []
         for part in psutil.disk_partitions(all=False):
@@ -587,6 +801,7 @@ def _sampler():
             "ram": {"total": vm.total, "used": vm.total - vm.available, "free": vm.available,
                     "percent": vm.percent, "swap_used": sw.used, "swap_total": sw.total},
             "gpu": gpu,
+            "igpu": igpu,
             "disk": {"drives": drives,
                      "read_bps": (dio.read_bytes - disk0.read_bytes) / dt if dio and disk0 else 0,
                      "write_bps": (dio.write_bytes - disk0.write_bytes) / dt if dio and disk0 else 0},
@@ -600,6 +815,9 @@ def _sampler():
             "media": media["now"],
             "controls": IS_WIN,
             "claude": claude.available,
+            "claude_now": doing,
+            "claude_busy": busy,
+            "claude_wait": waiting,
         }
         with lock:
             state.clear()

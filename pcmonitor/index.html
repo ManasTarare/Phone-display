@@ -110,6 +110,8 @@
   .step span { width: 34px; height: 34px; border-radius: 9px; background: #1c252e; display: flex; align-items: center;
     justify-content: center; font-size: 18px; }
   .step b { min-width: 84px; text-align: center; font-weight: 500; font-size: 13px; }
+  .step.short { margin-right: 8px; }
+  .step.short b { min-width: 34px; }
   .sw { width: 44px; height: 24px; border-radius: 12px; background: #2b3742; position: relative; flex: none; }
   .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%;
     background: #7d8b97; transition: left .2s; }
@@ -131,38 +133,218 @@
   #vClaude .bar i { border-radius: 5px; background: #d97757; }
   #vClaude .meta { display: flex; justify-content: space-between; font-size: 13px; color: #9aa7b2; }
   #clMail { font-size: 13px; color: #dfe7ee; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #clSay { font-size: 13px; color: #e08a6b; min-height: 18px; margin: 4px 0 10px; }
+  #clSay { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #e08a6b; min-height: 18px; margin: 4px 0 10px; }
   #clPlan { font-size: 11px; color: #e08a6b; background: #2e1d17; border-radius: 10px; padding: 3px 10px; margin-top: 7px; }
   #clAge { font-size: 11px; color: #7d8b97; text-align: right; padding: 0 4px 2px; }
-  #bot { width: 170px; max-width: 80%; height: auto; }
+
+  /* claude tab: the pixel bot */
+  #bot { width: 250px; max-width: 100%; height: auto; }
   #bot .px { fill: #d97757; }
   #bot .eye { fill: #0b0f14; }
   #bot .shut, #bot .zz { opacity: 0; }
   #bot .zz { fill: #7d8b97; font-size: 2px; font-family: monospace; }
-  #botAll { -webkit-animation: bob 1.6s steps(2) infinite; animation: bob 1.6s steps(2) infinite; }
-  #armL { -webkit-animation: wave 1.2s steps(2) infinite; animation: wave 1.2s steps(2) infinite; }
-  #armR { -webkit-animation: wave 1.2s steps(2) .6s infinite; animation: wave 1.2s steps(2) .6s infinite; }
-  #bot .open { -webkit-animation: blink 4s infinite; animation: blink 4s infinite; }
-  #bot .shut { -webkit-animation: blinkShut 4s infinite; animation: blinkShut 4s infinite; }
+  #botAll { -webkit-animation: pxBob 1.6s steps(2) infinite; animation: pxBob 1.6s steps(2) infinite; }
+  #armL { -webkit-animation: pxWave 1.2s steps(2) infinite; animation: pxWave 1.2s steps(2) infinite; }
+  #armR { -webkit-animation: pxWave 1.2s steps(2) .6s infinite; animation: pxWave 1.2s steps(2) .6s infinite; }
+  #bot .open { -webkit-animation: pxBlink 4s infinite; animation: pxBlink 4s infinite; }
+  #bot .shut { -webkit-animation: pxBlinkShut 4s infinite; animation: pxBlinkShut 4s infinite; }
   #bot.tired #botAll { -webkit-animation-duration: 3.2s; animation-duration: 3.2s; }
   #bot.tired #armL, #bot.tired #armR, #bot.sleep #armL, #bot.sleep #armR { -webkit-animation: none; animation: none; }
   #bot.sleep #botAll { -webkit-animation-duration: 5s; animation-duration: 5s; }
   #bot.sleep .open { -webkit-animation: none; animation: none; opacity: 0; }
   #bot.sleep .shut { -webkit-animation: none; animation: none; opacity: 1; }
-  #bot.sleep .zz { -webkit-animation: zz 3s infinite; animation: zz 3s infinite; }
-  #bot.jump #botAll { -webkit-animation: hop .35s ease-out 3; animation: hop .35s ease-out 3; }
-  @-webkit-keyframes bob { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(1px); } }
-  @keyframes bob { from { transform: translateY(0); } to { transform: translateY(1px); } }
-  @-webkit-keyframes wave { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(-2px); } }
-  @keyframes wave { from { transform: translateY(0); } to { transform: translateY(-2px); } }
-  @-webkit-keyframes hop { 0%, 100% { -webkit-transform: translateY(0); } 50% { -webkit-transform: translateY(-2.5px); } }
-  @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
-  @-webkit-keyframes blink { 0%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
-  @keyframes blink { 0%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
-  @-webkit-keyframes blinkShut { 0%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
-  @keyframes blinkShut { 0%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
-  @-webkit-keyframes zz { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes zz { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+  #bot.sleep .zz { -webkit-animation: pxZz 3s infinite; animation: pxZz 3s infinite; }
+  #bot.jump #botAll { -webkit-animation: pxHop .35s ease-out 3; animation: pxHop .35s ease-out 3; }
+  @-webkit-keyframes pxBob { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(1px); } }
+  @keyframes pxBob { from { transform: translateY(0); } to { transform: translateY(1px); } }
+  @-webkit-keyframes pxWave { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(-2px); } }
+  @keyframes pxWave { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+  @-webkit-keyframes pxHop { 0%, 100% { -webkit-transform: translateY(0); } 50% { -webkit-transform: translateY(-2.5px); } }
+  @keyframes pxHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+  @-webkit-keyframes pxBlink { 0%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
+  @keyframes pxBlink { 0%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
+  @-webkit-keyframes pxBlinkShut { 0%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
+  @keyframes pxBlinkShut { 0%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
+  @-webkit-keyframes pxZz { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes pxZz { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+  /* what he is doing: work, wait, ball, walk (sleep is above) */
+  #bot .s-work, #bot .s-ball, #bot .s-wait { display: none; }
+  #bot.work .s-work, #bot.ball .s-ball, #bot.wait .s-wait { display: inline; }
+  #bot.work #armL, #bot.work #armR { display: none; }
+  #bot.work .look { -webkit-transform: translateY(-.2px); transform: translateY(-.2px); }
+  #bot .ink { stroke: #5b7fa8; stroke-width: .35; stroke-dasharray: 5.2; stroke-dashoffset: 5.2; fill: none; }
+  #bot.work .l1 { -webkit-animation: pxInk1 6s steps(12) infinite; animation: pxInk1 6s steps(12) infinite; }
+  #bot.work .l2 { -webkit-animation: pxInk2 6s steps(12) infinite; animation: pxInk2 6s steps(12) infinite; }
+  #bot.work .l3 { -webkit-animation: pxInk3 6s steps(12) infinite; animation: pxInk3 6s steps(12) infinite; }
+  #bot.work .pen { -webkit-animation: pxPen 6s steps(6) infinite; animation: pxPen 6s steps(6) infinite; }
+  #bot.work .tail { -webkit-animation: pxTail .8s steps(2) infinite; animation: pxTail .8s steps(2) infinite; }
+  #bot.ball .ballX { -webkit-animation: pxBallX 1.1s linear infinite alternate; animation: pxBallX 1.1s linear infinite alternate; }
+  #bot.ball .ballY { -webkit-animation: pxBallY 1.1s infinite; animation: pxBallY 1.1s infinite; }
+  #bot.ball #botAll { -webkit-animation: pxLean 1.1s ease-in-out infinite alternate; animation: pxLean 1.1s ease-in-out infinite alternate; }
+  #bot.ball .look { -webkit-animation: pxLook 1.1s linear infinite alternate; animation: pxLook 1.1s linear infinite alternate; }
+  #bot.ball .legA { -webkit-animation: pxKick 2.2s steps(1) infinite; animation: pxKick 2.2s steps(1) infinite; }
+  #bot.ball .legB { -webkit-animation: pxKick 2.2s steps(1) -1.1s infinite; animation: pxKick 2.2s steps(1) -1.1s infinite; }
+  #bot.walk #botGo { -webkit-animation: pxWalk 12s linear infinite; animation: pxWalk 12s linear infinite; }
+  #bot.walk .look { -webkit-animation: pxGaze 12s steps(1) infinite; animation: pxGaze 12s steps(1) infinite; }
+  #bot.walk .legA { -webkit-animation: pxStep .5s steps(1) infinite; animation: pxStep .5s steps(1) infinite; }
+  #bot.walk .legB { -webkit-animation: pxStep .5s steps(1) -.25s infinite; animation: pxStep .5s steps(1) -.25s infinite; }
+  #bot.wait #armR { -webkit-animation: pxCall .5s steps(2) infinite alternate; animation: pxCall .5s steps(2) infinite alternate; }
+  #bot.wait .s-wait { -webkit-animation: pxAsk 1s steps(1) infinite; animation: pxAsk 1s steps(1) infinite; }
+  @-webkit-keyframes pxInk1 { 0% { stroke-dashoffset: 5.2; } 30%, 96% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 5.2; } }
+  @keyframes pxInk1 { 0% { stroke-dashoffset: 5.2; } 30%, 96% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 5.2; } }
+  @-webkit-keyframes pxInk2 { 0%, 32% { stroke-dashoffset: 5.2; } 62%, 96% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 5.2; } }
+  @keyframes pxInk2 { 0%, 32% { stroke-dashoffset: 5.2; } 62%, 96% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 5.2; } }
+  @-webkit-keyframes pxInk3 { 0%, 64% { stroke-dashoffset: 5.2; } 94%, 96% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 5.2; } }
+  @keyframes pxInk3 { 0%, 64% { stroke-dashoffset: 5.2; } 94%, 96% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 5.2; } }
+  @-webkit-keyframes pxPen { 0% { -webkit-transform: translate(0px, 0px); } 30% { -webkit-transform: translate(5.2px, 0px); } 32% { -webkit-transform: translate(0px, 1px); } 62% { -webkit-transform: translate(5.2px, 1px); } 64% { -webkit-transform: translate(0px, 2px); } 94% { -webkit-transform: translate(5.2px, 2px); } 100% { -webkit-transform: translate(0px, 0px); } }
+  @keyframes pxPen { 0% { transform: translate(0px, 0px); } 30% { transform: translate(5.2px, 0px); } 32% { transform: translate(0px, 1px); } 62% { transform: translate(5.2px, 1px); } 64% { transform: translate(0px, 2px); } 94% { transform: translate(5.2px, 2px); } 100% { transform: translate(0px, 0px); } }
+  @-webkit-keyframes pxTail { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(.8px); } }
+  @keyframes pxTail { from { transform: translateY(0); } to { transform: translateY(.8px); } }
+  @-webkit-keyframes pxBallX { from { -webkit-transform: translateX(0); } to { -webkit-transform: translateX(19.6px); } }
+  @keyframes pxBallX { from { transform: translateX(0); } to { transform: translateX(19.6px); } }
+  @-webkit-keyframes pxBallY { 0%, 100% { -webkit-transform: translateY(0); -webkit-animation-timing-function: cubic-bezier(.05, .75, .35, 1); } 50% { -webkit-transform: translateY(-11.2px); -webkit-animation-timing-function: cubic-bezier(.65, 0, .95, .25); } }
+  @keyframes pxBallY { 0%, 100% { transform: translateY(0); animation-timing-function: cubic-bezier(.05, .75, .35, 1); } 50% { transform: translateY(-11.2px); animation-timing-function: cubic-bezier(.65, 0, .95, .25); } }
+  @-webkit-keyframes pxLean { from { -webkit-transform: translateX(-.8px); } to { -webkit-transform: translateX(.8px); } }
+  @keyframes pxLean { from { transform: translateX(-.8px); } to { transform: translateX(.8px); } }
+  @-webkit-keyframes pxLook { from { -webkit-transform: translate(-1px, 0); } 50% { -webkit-transform: translate(0, -.8px); } to { -webkit-transform: translate(1px, 0); } }
+  @keyframes pxLook { from { transform: translate(-1px, 0); } 50% { transform: translate(0, -.8px); } to { transform: translate(1px, 0); } }
+  @-webkit-keyframes pxKick { 0%, 100% { -webkit-transform: translateY(-1px); } 14% { -webkit-transform: translateY(0); } }
+  @keyframes pxKick { 0%, 100% { transform: translateY(-1px); } 14% { transform: translateY(0); } }
+  @-webkit-keyframes pxWalk { 0%, 6% { -webkit-transform: translateX(-4.4px); } 44%, 56% { -webkit-transform: translateX(4.4px); } 94%, 100% { -webkit-transform: translateX(-4.4px); } }
+  @keyframes pxWalk { 0%, 6% { transform: translateX(-4.4px); } 44%, 56% { transform: translateX(4.4px); } 94%, 100% { transform: translateX(-4.4px); } }
+  @-webkit-keyframes pxGaze { 0% { -webkit-transform: translateX(1px); } 47% { -webkit-transform: translateX(0); } 53% { -webkit-transform: translateX(-1px); } 97% { -webkit-transform: translateX(0); } }
+  @keyframes pxGaze { 0% { transform: translateX(1px); } 47% { transform: translateX(0); } 53% { transform: translateX(-1px); } 97% { transform: translateX(0); } }
+  @-webkit-keyframes pxStep { 0%, 100% { -webkit-transform: translateY(-.8px); } 50% { -webkit-transform: translateY(0); } }
+  @keyframes pxStep { 0%, 100% { transform: translateY(-.8px); } 50% { transform: translateY(0); } }
+  @-webkit-keyframes pxCall { from { -webkit-transform: translateY(-1px); } to { -webkit-transform: translateY(-3.5px); } }
+  @keyframes pxCall { from { transform: translateY(-1px); } to { transform: translateY(-3.5px); } }
+  @-webkit-keyframes pxAsk { 0%, 100% { opacity: 1; } 70% { opacity: .25; } }
+  @keyframes pxAsk { 0%, 100% { opacity: 1; } 70% { opacity: .25; } }
+  /* outfits (o-), shown by the f- classes, and the scenes dance, hot, coffee, party */
+  #bot { overflow: visible; }
+  #bot .o-bobble, #bot .o-cap, #bot .o-bday, #bot .o-phones, #bot .o-sweat, #bot .o-mug, #bot .o-two, #bot .o-cake,
+  #bot .s-notes, #bot .s-hot, #bot .s-coffee, #bot .s-party { display: none; }
+  #bot.f-night .o-bobble, #bot.f-santa .o-bobble, #bot.f-cap .o-cap, #bot.f-bday .o-bday, #bot.f-music .o-phones, #bot.f-music .s-notes,
+  #bot.f-hot .o-sweat, #bot.f-mug .o-mug, #bot.f-two .o-two, #bot.f-cake .o-cake,
+  #bot.hot .s-hot, #bot.coffee .s-coffee, #bot.party .s-party { display: inline; }
+  #bot.f-two .n3, #bot.f-hat .hpband, #bot.work .hpband, #bot.coffee #armR, #bot.hot #armL { display: none; }
+  #bot .hatc { fill: #5b6ee1; } #bot .hatd { fill: #4553b8; }
+  #bot.f-santa .hatc { fill: #e23b3b; } #bot.f-santa .hatd { fill: #b52727; }
+  #bot.f-hat .zz { -webkit-transform: translate(2.4px, -1.4px); transform: translate(2.4px, -1.4px); }
+  #bot.dance #botAll { -webkit-animation: pxDance 1.2s steps(1) infinite; animation: pxDance 1.2s steps(1) infinite; }
+  #bot.dance .legA { -webkit-animation: pxStep .6s steps(1) infinite; animation: pxStep .6s steps(1) infinite; }
+  #bot.dance .legB { -webkit-animation: pxStep .6s steps(1) -.3s infinite; animation: pxStep .6s steps(1) -.3s infinite; }
+  #bot.dance #armL { -webkit-animation: pxArmL .6s steps(2) infinite alternate; animation: pxArmL .6s steps(2) infinite alternate; }
+  #bot.dance #armR { -webkit-animation: pxArmR .6s steps(2) -.6s infinite alternate; animation: pxArmR .6s steps(2) -.6s infinite alternate; }
+  #bot.f-music .n1 { -webkit-animation: pxNote 2.7s linear 0s infinite; animation: pxNote 2.7s linear 0s infinite; }
+  #bot.f-music .n2 { -webkit-animation: pxNote 2.7s linear -.9s infinite; animation: pxNote 2.7s linear -.9s infinite; }
+  #bot.f-music .n3 { -webkit-animation: pxNote 2.7s linear -1.8s infinite; animation: pxNote 2.7s linear -1.8s infinite; }
+  #bot.f-hot .dr1 { -webkit-animation: pxDrop 1.8s linear 0s infinite; animation: pxDrop 1.8s linear 0s infinite; }
+  #bot.f-hot .dr2 { -webkit-animation: pxDrop 1.8s linear -.6s infinite; animation: pxDrop 1.8s linear -.6s infinite; }
+  #bot.f-hot .dr3 { -webkit-animation: pxDrop 1.8s linear -1.2s infinite; animation: pxDrop 1.8s linear -1.2s infinite; }
+  #bot.hot .flap { -webkit-animation: pxFlap .3s steps(2) infinite alternate; animation: pxFlap .3s steps(2) infinite alternate; }
+  #bot.coffee .sip { -webkit-animation: pxSip 5s steps(6) infinite; animation: pxSip 5s steps(6) infinite; }
+  #bot .steam { -webkit-animation: pxSteam 1.6s steps(3) infinite; animation: pxSteam 1.6s steps(3) infinite; }
+  #bot.f-two .bud2 { -webkit-animation: pxBob .5s steps(2) infinite; animation: pxBob .5s steps(2) infinite; }
+  #bot.f-cake .flick { -webkit-animation: pxFlick .5s steps(1) infinite; animation: pxFlick .5s steps(1) infinite; }
+  #bot.party .cf { -webkit-animation: pxFall 1.9s linear infinite; animation: pxFall 1.9s linear infinite; }
+  #bot.party #botAll { -webkit-animation: pxHop .5s ease-out infinite; animation: pxHop .5s ease-out infinite; }
+  #bot.party #armL, #bot.party #armR { -webkit-animation: pxCall .25s steps(2) infinite alternate; animation: pxCall .25s steps(2) infinite alternate; }
+  @-webkit-keyframes pxArmL { from { -webkit-transform: translate(-1.2px, 2px); } to { -webkit-transform: translate(-1.2px, -2.4px); } }
+  @keyframes pxArmL { from { transform: translate(-1.2px, 2px); } to { transform: translate(-1.2px, -2.4px); } }
+  @-webkit-keyframes pxArmR { from { -webkit-transform: translate(1.2px, 2px); } to { -webkit-transform: translate(1.2px, -2.4px); } }
+  @keyframes pxArmR { from { transform: translate(1.2px, 2px); } to { transform: translate(1.2px, -2.4px); } }
+  @-webkit-keyframes pxDance { 0%, 100% { -webkit-transform: translate(-1px, 0); } 25% { -webkit-transform: translate(-1px, -1px); } 50% { -webkit-transform: translate(1px, 0); } 75% { -webkit-transform: translate(1px, -1px); } }
+  @keyframes pxDance { 0%, 100% { transform: translate(-1px, 0); } 25% { transform: translate(-1px, -1px); } 50% { transform: translate(1px, 0); } 75% { transform: translate(1px, -1px); } }
+  @-webkit-keyframes pxNote { 0% { opacity: 0; -webkit-transform: translateY(2px); } 25%, 65% { opacity: 1; } 100% { opacity: 0; -webkit-transform: translateY(-5px); } }
+  @keyframes pxNote { 0% { opacity: 0; transform: translateY(2px); } 25%, 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-5px); } }
+  @-webkit-keyframes pxDrop { 0% { opacity: 0; -webkit-transform: translateY(0); } 15%, 75% { opacity: 1; } 100% { opacity: 0; -webkit-transform: translateY(5px); } }
+  @keyframes pxDrop { 0% { opacity: 0; transform: translateY(0); } 15%, 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(5px); } }
+  @-webkit-keyframes pxFlap { from { -webkit-transform: translateX(-.6px); } to { -webkit-transform: translateX(1px); } }
+  @keyframes pxFlap { from { transform: translateX(-.6px); } to { transform: translateX(1px); } }
+  @-webkit-keyframes pxSip { 0%, 35% { -webkit-transform: translate(0, 0); } 50%, 75% { -webkit-transform: translate(-6.4px, .6px); } 92%, 100% { -webkit-transform: translate(0, 0); } }
+  @keyframes pxSip { 0%, 35% { transform: translate(0, 0); } 50%, 75% { transform: translate(-6.4px, .6px); } 92%, 100% { transform: translate(0, 0); } }
+  @-webkit-keyframes pxSteam { 0% { opacity: .9; -webkit-transform: translateY(.4px); } 100% { opacity: 0; -webkit-transform: translateY(-1px); } }
+  @keyframes pxSteam { 0% { opacity: .9; transform: translateY(.4px); } 100% { opacity: 0; transform: translateY(-1px); } }
+  @-webkit-keyframes pxFlick { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+  @keyframes pxFlick { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+  @-webkit-keyframes pxFall { 0% { -webkit-transform: translateY(0); opacity: 1; } 85% { opacity: 1; } 100% { -webkit-transform: translateY(16px); opacity: 0; } }
+  @keyframes pxFall { 0% { transform: translateY(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(16px); opacity: 0; } }
+
+  /* crew: one character per brand, moods follow the live stats */
+  #tabCrew.on { background: #1d2440; color: #a9b8ff; }
+  #vCrew .card { flex: 1; min-width: 0; margin-right: 6px; justify-content: center; text-align: center; position: relative; }
+  #vCrew .card:last-child { margin-right: 0; }
+  #vCrew.duo .card { padding-bottom: 66px; }
+  #vCrew.duo .card > .bud > .rig { width: 175px; }
+  /* graphics built into the CPU: a little one living in the CPU's card */
+  .bud.mini { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 50px; border-radius: 9px; background: #1a232d;
+    display: flex; align-items: center; justify-content: center; text-align: left; }
+  #vCrew.duo .card > .mini > .rig { width: 50px; max-width: none; margin: -6px 10px 0 0; }
+  .mini .who { font-size: 12px; }
+  .mini .st { font-size: 11px; margin-top: 1px; }
+  .bud.mini .all { -webkit-animation-name: bobS; animation-name: bobS; }
+  .bud.mini.jump .all { -webkit-animation-name: hopS; animation-name: hopS; }
+  @-webkit-keyframes bobS { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(1.5px); } }
+  @keyframes bobS { from { transform: translateY(0); } to { transform: translateY(1.5px); } }
+  @-webkit-keyframes hopS { 0%, 100% { -webkit-transform: translateY(0); } 45% { -webkit-transform: translateY(-8px); } }
+  @keyframes hopS { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-8px); } }
+  .rig { width: 190px; max-width: 92%; margin: 0 auto; position: relative; }
+  .rig svg { width: 100%; height: auto; display: block; }
+  .rig .all, .rig .all svg, .rig .zz { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .rig .all, .rig .aL, .rig .aR, .rig .hot { will-change: transform; }
+  .bud .say { font-size: 13px; min-height: 18px; margin: 4px 0; }
+  .bud .who { font-size: 14px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bud .st { font-size: 12px; color: #9aa7b2; margin-top: 3px; }
+  .bud .shut, .bud .zz, .bud .hot, .bud .drop { opacity: 0; }
+  .bud .zz { fill: #8d9aa6; font-weight: 500; }
+  .bud .aL { -webkit-transform-origin: 23.7% 56%; transform-origin: 23.7% 56%; }
+  .bud .aR { -webkit-transform-origin: 76.3% 56%; transform-origin: 76.3% 56%; }
+  .bud .hot { -webkit-transform-origin: 50% 29%; transform-origin: 50% 29%; }
+  .bud .all { -webkit-animation: bob 1.5s ease-in-out infinite alternate; animation: bob 1.5s ease-in-out infinite alternate; }
+  .bud .shade { -webkit-animation: shade 1.5s ease-in-out infinite alternate; animation: shade 1.5s ease-in-out infinite alternate; }
+  .bud .aL { -webkit-animation: swL 1.1s ease-in-out infinite alternate; animation: swL 1.1s ease-in-out infinite alternate; }
+  .bud .aR { -webkit-animation: swR 1.1s ease-in-out infinite alternate; animation: swR 1.1s ease-in-out infinite alternate; }
+  .bud .open { -webkit-animation: blink 4.2s infinite; animation: blink 4.2s infinite; }
+  .bud .shut { -webkit-animation: blinkShut 4.2s infinite; animation: blinkShut 4.2s infinite; }
+  .bud .glint { -webkit-animation: glint 3.2s ease-in-out infinite; animation: glint 3.2s ease-in-out infinite; }
+  @-webkit-keyframes glint { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+  @keyframes glint { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+  .bud.busy .all, .bud.busy .shade, .bud.busy .aL, .bud.busy .aR { -webkit-animation-duration: .6s; animation-duration: .6s; }
+  .bud.hard .all, .bud.hard .shade, .bud.hard .aL, .bud.hard .aR { -webkit-animation-duration: .3s; animation-duration: .3s; }
+  .bud.hard .hot { -webkit-animation: flame .28s ease-in-out infinite alternate; animation: flame .28s ease-in-out infinite alternate; }
+  .bud.tired .all, .bud.tired .shade, .bud.tired .aL, .bud.tired .aR { -webkit-animation-duration: 2.6s; animation-duration: 2.6s; }
+  .bud.tired .drop { -webkit-animation: drip 2.4s ease-in infinite; animation: drip 2.4s ease-in infinite; }
+  .bud.sleep .all, .bud.sleep .shade { -webkit-animation-duration: 3s; animation-duration: 3s; }
+  .bud.sleep .aL, .bud.sleep .aR, .bud.sleep .open, .bud.sleep .shut { -webkit-animation: none; animation: none; }
+  .bud.sleep .open { opacity: 0; }
+  .bud.sleep .shut { opacity: 1; }
+  .bud.sleep .zz { -webkit-animation: zz 3s ease-in-out infinite; animation: zz 3s ease-in-out infinite; }
+  .bud.sleep .z2 { -webkit-animation: zz 3s ease-in-out .7s infinite; animation: zz 3s ease-in-out .7s infinite; }
+  .bud.jump .all { -webkit-animation: hop .4s ease-in-out 3; animation: hop .4s ease-in-out 3; }
+  .bud.jump .shade { -webkit-animation: hopShade .4s ease-in-out 3; animation: hopShade .4s ease-in-out 3; }
+  @-webkit-keyframes bob { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(5px); } }
+  @keyframes bob { from { transform: translateY(0); } to { transform: translateY(5px); } }
+  @-webkit-keyframes shade { from { opacity: .55; } to { opacity: .9; } }
+  @keyframes shade { from { opacity: .55; } to { opacity: .9; } }
+  @-webkit-keyframes swL { from { -webkit-transform: rotate(-14deg); } to { -webkit-transform: rotate(16deg); } }
+  @keyframes swL { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+  @-webkit-keyframes swR { from { -webkit-transform: rotate(-16deg); } to { -webkit-transform: rotate(14deg); } }
+  @keyframes swR { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
+  @-webkit-keyframes hop { 0%, 100% { -webkit-transform: translateY(0); } 45% { -webkit-transform: translateY(-24px); } }
+  @keyframes hop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-24px); } }
+  @-webkit-keyframes hopShade { 0%, 100% { opacity: .8; } 45% { opacity: .25; } }
+  @keyframes hopShade { 0%, 100% { opacity: .8; } 45% { opacity: .25; } }
+  @-webkit-keyframes flame { from { opacity: .85; -webkit-transform: scale(1, .82); } to { opacity: 1; -webkit-transform: scale(1.06, 1.08); } }
+  @keyframes flame { from { opacity: .85; transform: scale(1, .82); } to { opacity: 1; transform: scale(1.06, 1.08); } }
+  @-webkit-keyframes drip { 0% { opacity: 0; -webkit-transform: translateY(0); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; -webkit-transform: translateY(26px); } }
+  @keyframes drip { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(26px); } }
+  @-webkit-keyframes blink { 0%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
+  @keyframes blink { 0%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
+  @-webkit-keyframes blinkShut { 0%, 95% { opacity: 0; } 96%, 100% { opacity: 1; } }
+  @keyframes blinkShut { 0%, 95% { opacity: 0; } 96%, 100% { opacity: 1; } }
+  @-webkit-keyframes zz { 0% { opacity: 0; -webkit-transform: translateY(8px); } 50% { opacity: 1; } 100% { opacity: 0; -webkit-transform: translateY(-8px); } }
+  @keyframes zz { 0% { opacity: 0; transform: translateY(8px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
 
   /* pop-ups */
   #toast { position: fixed; left: 50%; top: 10px; -webkit-transform: translate(-50%, -150%); transform: translate(-50%, -150%);
@@ -191,7 +373,12 @@
     .tab { margin: 0; }
     #grid { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: 150px; }
     #apps { grid-column: span 2; grid-row: span 3; }
-    #vControls, #vClaude { flex-direction: column; }
+    #vControls, #vClaude, #vCrew { flex-direction: column; }
+    #vCrew .card, #vCrew.duo .card { margin: 0 0 6px; padding: 10px; }
+    #vCrew .rig, #vCrew.duo .card > .bud > .rig { width: 130px; }
+    .bud.mini { left: auto; right: 8px; top: 8px; bottom: auto; width: 92px; height: auto; padding: 8px 4px; display: block; text-align: center; }
+    #vCrew.duo .card > .mini > .rig { width: 50px; margin: -6px auto 0; }
+    .mini .who { white-space: normal; }
     #clBot { width: 100%; margin: 0 0 6px; padding: 18px; }
     #vClaude .lim { padding: 16px 18px; }
     .btns { grid-auto-rows: 80px; }
@@ -204,6 +391,7 @@
   <div class="tab" data-v="vControls"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>Controls</div>
   <div class="tab soon" data-v="deck"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Deck</div>
   <div class="tab" data-v="vClaude" id="tabClaude"><svg viewBox="0 0 16 12"><path fill-rule="evenodd" d="M3 1h10v3h2v2h-2v2h-1v2h-1V8h-1v2H9V8H7v2H6V8H5v2H4V8H3V6H1V4h2zM5 3v2h1V3zM10 3v2h1V3z"/></svg>Claude</div>
+  <div class="tab" data-v="vCrew" id="tabCrew"><svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="2"/><path d="M9 11v2M15 11v2M12 7V3M2 12h3M19 12h3M9 18v3M15 18v3"/></svg>Crew</div>
   <div class="sp"></div>
   <div class="tab" data-v="vAlerts"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>Alerts<i class="badge" id="badge"></i></div>
 </div>
@@ -290,17 +478,49 @@
 </div>
 <div id="vClaude" class="view">
   <div class="card" id="clBot">
-    <svg id="bot" viewBox="0 -2 16 14">
-      <rect x="3" y="11" width="10" height=".6" fill="#0b0f14"/>
-      <g id="botAll">
-        <rect class="px" x="3" y="1" width="10" height="7"/>
-        <rect class="px" x="4" y="8" width="1" height="2"/><rect class="px" x="6" y="8" width="1" height="2"/>
-        <rect class="px" x="9" y="8" width="1" height="2"/><rect class="px" x="11" y="8" width="1" height="2"/>
-        <g id="armL"><rect class="px" x="1" y="4" width="2.1" height="2"/></g>
-        <g id="armR"><rect class="px" x="12.9" y="4" width="2.1" height="2"/></g>
-        <g class="open"><rect class="eye" x="5" y="3" width="1" height="2"/><rect class="eye" x="10" y="3" width="1" height="2"/></g>
-        <g class="shut"><rect class="eye" x="4.6" y="4.2" width="1.8" height=".6"/><rect class="eye" x="9.6" y="4.2" width="1.8" height=".6"/></g>
+    <svg id="bot" viewBox="-4 -4 24 16.5" shape-rendering="crispEdges">
+      <g id="botGo">
+        <rect x="3" y="11" width="10" height=".6" fill="#0b0f14"/>
+        <g id="botAll">
+          <rect class="px" x="3" y="1" width="10" height="7"/>
+          <g class="legA"><rect class="px" x="4" y="7.9" width="1" height="2.1"/><rect class="px" x="9" y="7.9" width="1" height="2.1"/></g>
+          <g class="legB"><rect class="px" x="6" y="7.9" width="1" height="2.1"/><rect class="px" x="11" y="7.9" width="1" height="2.1"/></g>
+          <g id="armL"><rect class="px" x="1" y="4" width="3.4" height="2"/></g>
+          <g id="armR"><rect class="px" x="11.6" y="4" width="3.4" height="2"/></g>
+          <g class="look">
+            <g class="open"><rect class="eye" x="5" y="3" width="1" height="2"/><rect class="eye" x="10" y="3" width="1" height="2"/></g>
+            <g class="shut"><rect class="eye" x="4.6" y="4.2" width="1.8" height=".6"/><rect class="eye" x="9.6" y="4.2" width="1.8" height=".6"/></g>
+          </g>
+          <g class="o-bobble"><rect x="4.4" y="-1.9" width="7.4" height="1.3" class="hatc"/><rect x="3" y="-0.8" width="10" height="1.4" class="hatc"/><rect x="6.6" y="-2.9" width="5.6" height="1.1" class="hatc"/><rect x="11.6" y="-2.3" width="2.4" height="1" class="hatc"/><rect x="13.2" y="-1.6" width="1.1" height="2.2" class="hatd"/><rect x="13" y="0.4" width="1.6" height="1.4" fill="#f4f7fa"/><rect x="2.6" y="0.3" width="10.8" height="1.1" fill="#f4f7fa"/></g>
+          <g class="o-cap"><rect x="7.4" y="-2.3" width="1.2" height="0.5" fill="#1d4fae"/><rect x="4.4" y="-1.9" width="7.2" height="1" fill="#3b82f6"/><rect x="3" y="-1" width="10" height="1.8" fill="#3b82f6"/><rect x="3" y="0.4" width="10" height="0.5" fill="#1d4fae"/><rect x="9" y="0.5" width="6.6" height="0.8" fill="#2563c9"/><rect x="7" y="-1.2" width="2" height="1.4" fill="#f4f7fa"/></g>
+          <g class="o-bday"><rect x="7.4" y="-3.8" width="1.2" height="0.9" fill="#ffd34d"/><rect x="7" y="-3" width="2" height="1" fill="#ff5fa2"/><rect x="6.2" y="-2.1" width="3.6" height="1" fill="#4ad0ff"/><rect x="5.4" y="-1.2" width="5.2" height="1.1" fill="#ff5fa2"/><rect x="4.8" y="-0.2" width="6.4" height="1.2" fill="#4ad0ff"/></g>
+          <g class="s-work"><!-- towel around the head -->
+            <g class="tail"><rect x="13" y="1.6" width="1" height="2.2" fill="#dfe7ee"/><rect x="14" y="1.9" width="1" height="1.5" fill="#c3ced8"/></g>
+            <rect x="2.7" y=".6" width="10.6" height="1.6" fill="#f4f7fa"/><rect x="2.7" y="1.2" width="10.6" height=".4" fill="#4a90e2"/>
+            <rect x="12.8" y=".3" width="1.3" height="1.7" fill="#dfe7ee"/>
+          </g>
+          <g class="o-phones"><g class="hpband"><rect x="2.6" y="-0.5" width="10.8" height="0.9" fill="#566474"/><rect x="1.9" y="0" width="1" height="2.6" fill="#566474"/><rect x="13.1" y="0" width="1" height="2.6" fill="#566474"/></g><rect x="1.3" y="2.1" width="1.8" height="3" fill="#39d0c0"/><rect x="1.9" y="2.1" width="1.2" height="3" fill="#20262e"/><rect x="12.9" y="2.1" width="1.2" height="3" fill="#20262e"/><rect x="13.6" y="2.1" width="1.1" height="3" fill="#39d0c0"/></g>
+          <g class="o-sweat"><g class="dr1"><rect x="3.8" y="1.6" width="0.7" height="1.2" fill="#7cc8ff"/></g><g class="dr2"><rect x="11.6" y="1.2" width="0.7" height="1.2" fill="#7cc8ff"/></g><g class="dr3"><rect x="8.4" y="1.4" width="0.6" height="1" fill="#7cc8ff"/></g></g>
+          <g class="s-hot"><g class="flap"><rect x="-1.9" y="1.2" width="3.2" height="2.8" fill="#ff8fa3"/><rect x="-1.5" y="0.8" width="2.4" height="3.6" fill="#ff8fa3"/><rect x="-0.6" y="1.2" width="0.5" height="2.8" fill="#f4f7fa"/><rect x="-0.7" y="4.2" width="0.8" height="1.8" fill="#8a5a3c"/></g></g>
+          <g class="s-coffee"><g class="sip"><rect x="13.8" y="3.4" width="2.2" height="2.4" fill="#f4f7fa"/><rect x="13.8" y="3.4" width="2.2" height="0.5" fill="#6b4229"/><rect x="16" y="3.9" width="0.7" height="0.4" fill="#f4f7fa"/><rect x="16.4" y="3.9" width="0.4" height="1.3" fill="#f4f7fa"/><rect x="16" y="4.9" width="0.7" height="0.4" fill="#f4f7fa"/><g class="steam"><rect x="14.2" y="2.2" width="0.4" height="0.8" fill="#8d9aa6"/><rect x="15.2" y="1.6" width="0.4" height="0.8" fill="#8d9aa6"/></g><rect x="12.6" y="4.4" width="1.6" height="1.7" fill="#c2623f"/></g></g>
+        </g>
+        <g class="s-work"><!-- desk, notebook, pencil, coffee, helper -->
+          <g class="o-mug"><rect x="-1" y="7.6" width="2.2" height="2.4" fill="#f4f7fa"/><rect x="-1" y="7.6" width="2.2" height="0.5" fill="#6b4229"/><rect x="1.2" y="8.1" width="0.7" height="0.4" fill="#f4f7fa"/><rect x="1.6" y="8.1" width="0.4" height="1.3" fill="#f4f7fa"/><rect x="1.2" y="9.1" width="0.7" height="0.4" fill="#f4f7fa"/><g class="steam"><rect x="-0.6" y="6.4" width="0.4" height="0.8" fill="#8d9aa6"/><rect x="0.4" y="5.8" width="0.4" height="0.8" fill="#8d9aa6"/></g></g><g class="o-two"><rect x="17.5" y="10" width="3.4" height="1" fill="#8a5a3c"/><rect x="17.5" y="11" width="3.4" height="0.4" fill="#6b4229"/><g transform="translate(14.1 5.8) scale(.42)"><g class="bud2"><rect x="3" y="1" width="10" height="7" class="px"/><rect x="4" y="7.9" width="1" height="2.1" class="px"/><rect x="6" y="7.9" width="1" height="2.1" class="px"/><rect x="9" y="7.9" width="1" height="2.1" class="px"/><rect x="11" y="7.9" width="1" height="2.1" class="px"/><rect x="1" y="4" width="2.1" height="2" class="px"/><rect x="12.9" y="4" width="2.1" height="2" class="px"/><rect x="5" y="3" width="1" height="2" class="eye"/><rect x="10" y="3" width="1" height="2" class="eye"/><rect x="3.6" y="-1.2" width="8.8" height="1.4" fill="#ffc83d"/><rect x="2.2" y="0" width="11.6" height="1" fill="#e0a010"/></g></g></g>
+          <rect x="-1.5" y="10" width="19" height="1" fill="#8a5a3c"/><rect x="-1.5" y="11" width="19" height=".4" fill="#6b4229"/>
+          <rect x="3.6" y="6.300" width="8.8" height="3.7" fill="#c9d3dc"/><rect x="4" y="6" width="8" height="3.8" fill="#fbfcfd"/>
+          <path class="ink l1" d="M4.800 7h5.2"/><path class="ink l2" d="M4.800 8h5.2"/><path class="ink l3" d="M4.800 9h5.2"/>
+          <rect x="2.6" y="7.4" width="2" height="1.6" fill="#c2623f"/>
+          <g class="pen"><rect x="4.6" y="6.4" width=".8" height=".8" fill="#2a2f36"/><rect x="5.3" y="5.6" width="1" height="1" fill="#f2b632"/><rect x="6.2" y="4.7" width="1" height="1" fill="#f2b632"/><rect x="7.1" y="3.8" width="1" height="1" fill="#f2b632"/><rect x="8" y="2.9" width="1" height="1" fill="#ff8f8f"/><rect x="6" y="5.700" width="2.4" height="1.9" fill="#c2623f"/></g>
+        </g>
       </g>
+      <g class="s-ball"><g class="ballX"><g class="ballY">
+        <rect x="-2.8" y="7.6" width="1.6" height="2.4" fill="#f4f7fa"/><rect x="-3.2" y="8" width="2.4" height="1.6" fill="#f4f7fa"/>
+        <rect x="-2.4" y="8.400" width=".8" height=".8" fill="#20262e"/><rect x="-2.4" y="7.600" width=".8" height=".4" fill="#7b8894"/><rect x="-2.4" y="9.600" width=".8" height=".4" fill="#7b8894"/><rect x="-3.2" y="8.400" width=".4" height=".8" fill="#7b8894"/><rect x="-1.2" y="8.400" width=".4" height=".8" fill="#7b8894"/>
+      </g></g></g>
+      <g class="s-wait"><rect x="14.500" y="-3.500" width="3.500" height="4.500" fill="#ffb52e"/><rect x="14.500" y="1" width="1" height=".8" fill="#ffb52e"/><rect x="15.900" y="-2.900" width=".8" height="2" fill="#20262e"/><rect x="15.900" y="-.400" width=".8" height=".8" fill="#20262e"/></g>
+      <g class="s-notes"><g class="n1"><rect x="-1.6" y="3" width="0.6" height="2.4" fill="#39d0c0"/><rect x="-1" y="3" width="1.2" height="0.7" fill="#39d0c0"/><rect x="-2.5" y="4.8" width="1.5" height="1.1" fill="#39d0c0"/></g><g class="n2"><rect x="16.4" y="2" width="0.6" height="2.4" fill="#ffb52e"/><rect x="17" y="2" width="1.2" height="0.7" fill="#ffb52e"/><rect x="15.5" y="3.8" width="1.5" height="1.1" fill="#ffb52e"/></g><g class="n3"><rect x="17.6" y="5" width="0.6" height="2.4" fill="#a9b8ff"/><rect x="18.2" y="5" width="1.2" height="0.7" fill="#a9b8ff"/><rect x="16.7" y="6.8" width="1.5" height="1.1" fill="#a9b8ff"/></g></g>
+      <g class="o-cake"><rect x="16.1" y="5.6" width="0.4" height="1.4" fill="#7cc8ff"/><g class="flick"><rect x="16" y="4.8" width="0.6" height="0.8" fill="#ffb52e"/></g><rect x="14" y="7" width="4.6" height="1" fill="#ff9fc0"/><rect x="14" y="8" width="4.6" height="2" fill="#f7e3c1"/><rect x="14" y="8.8" width="4.6" height="0.4" fill="#ff5fa2"/><rect x="14.5" y="7.9" width="0.5" height="0.6" fill="#ff9fc0"/><rect x="16.6" y="7.9" width="0.5" height="0.8" fill="#ff9fc0"/><rect x="13.6" y="10" width="5.4" height="0.5" fill="#c3ced8"/></g>
+      <g class="s-party"><g class="cf" style="-webkit-animation-delay:-0.00s;animation-delay:-0.00s"><rect x="-3.4" y="-4.5" width="0.8" height="0.6" fill="#ff5fa2"/></g><g class="cf" style="-webkit-animation-delay:-0.37s;animation-delay:-0.37s"><rect x="-1.98" y="-4.5" width="0.8" height="1" fill="#ffd34d"/></g><g class="cf" style="-webkit-animation-delay:-0.74s;animation-delay:-0.74s"><rect x="-0.56" y="-4.5" width="0.8" height="0.6" fill="#4ad0ff"/></g><g class="cf" style="-webkit-animation-delay:-1.11s;animation-delay:-1.11s"><rect x="0.86" y="-4.5" width="0.8" height="1" fill="#3ddc84"/></g><g class="cf" style="-webkit-animation-delay:-1.48s;animation-delay:-1.48s"><rect x="2.28" y="-4.5" width="0.8" height="0.6" fill="#a98bff"/></g><g class="cf" style="-webkit-animation-delay:-1.85s;animation-delay:-1.85s"><rect x="3.7" y="-4.5" width="0.8" height="1" fill="#ff8a3d"/></g><g class="cf" style="-webkit-animation-delay:-0.32s;animation-delay:-0.32s"><rect x="5.12" y="-4.5" width="0.8" height="0.6" fill="#ff5fa2"/></g><g class="cf" style="-webkit-animation-delay:-0.69s;animation-delay:-0.69s"><rect x="6.54" y="-4.5" width="0.8" height="1" fill="#ffd34d"/></g><g class="cf" style="-webkit-animation-delay:-1.06s;animation-delay:-1.06s"><rect x="7.96" y="-4.5" width="0.8" height="0.6" fill="#4ad0ff"/></g><g class="cf" style="-webkit-animation-delay:-1.43s;animation-delay:-1.43s"><rect x="9.38" y="-4.5" width="0.8" height="1" fill="#3ddc84"/></g><g class="cf" style="-webkit-animation-delay:-1.80s;animation-delay:-1.80s"><rect x="10.8" y="-4.5" width="0.8" height="0.6" fill="#a98bff"/></g><g class="cf" style="-webkit-animation-delay:-0.27s;animation-delay:-0.27s"><rect x="12.22" y="-4.5" width="0.8" height="1" fill="#ff8a3d"/></g><g class="cf" style="-webkit-animation-delay:-0.64s;animation-delay:-0.64s"><rect x="13.64" y="-4.5" width="0.8" height="0.6" fill="#ff5fa2"/></g><g class="cf" style="-webkit-animation-delay:-1.01s;animation-delay:-1.01s"><rect x="15.06" y="-4.5" width="0.8" height="1" fill="#ffd34d"/></g><g class="cf" style="-webkit-animation-delay:-1.38s;animation-delay:-1.38s"><rect x="16.48" y="-4.5" width="0.8" height="0.6" fill="#4ad0ff"/></g><g class="cf" style="-webkit-animation-delay:-1.75s;animation-delay:-1.75s"><rect x="17.9" y="-4.5" width="0.8" height="1" fill="#3ddc84"/></g><g class="cf" style="-webkit-animation-delay:-0.22s;animation-delay:-0.22s"><rect x="19.32" y="-4.5" width="0.8" height="0.6" fill="#a98bff"/></g></g>
       <text class="zz" x="13" y="1">z z</text>
     </svg>
     <div id="clSay"></div>
@@ -315,6 +535,7 @@
     <div id="clAge"></div>
   </div>
 </div>
+<div id="vCrew" class="view"></div>
 <div id="vAlerts" class="view">
   <div id="alertRows"></div>
   <div class="note">Nothing shows on the Monitor until something is wrong. Settings are saved on your PC.</div>
@@ -403,7 +624,7 @@ function render(d) {
     $('vram').textContent = (g.mem_used / 1024).toFixed(1) + ' / ' + (g.mem_total / 1024).toFixed(1) + ' GB';
     $('gputemp').textContent = g.temp != null ? Math.round(g.temp) + '°C' : '';
     $('gputemp').style.color = g.temp >= 85 ? '#ff6b6b' : (g.temp >= 75 ? '#ffb52e' : '');
-    $('gpupow').textContent = g.power != null ? '· ' + Math.round(g.power) + ' W' : '';
+    $('gpupow').textContent = g.power != null ? '· ' + Math.round(g.power) + ' W' : (g.mem_shared ? '· shared' : '');
     push('gpu', g.util || 0);
   } else {
     $('gpu').innerHTML = 'Idle'; $('gpu').style.color = '#7d8b97';
@@ -466,6 +687,9 @@ function poll() {
     fails = 0; $('off').style.display = 'none'; $('dot').style.background = '#3ddc84';
     if (d.ready) {
       render(d);
+      if (curView === 'vCrew') drawCrew(d);
+      watchPC(d);
+      if (curView === 'vClaude') drawBot();
       $('tabClaude').style.display = d.claude ? 'flex' : 'none';
       if (!d.claude && curView === 'vClaude') show('grid');
     }
@@ -508,7 +732,8 @@ function show(v) {
   for (var i = 0; i < tabs.length; i++) tabs[i].className = 'tab' + (tabs[i].getAttribute('data-v') === v ? ' on' : '') + (tabs[i].getAttribute('data-v') === 'deck' ? ' soon' : '');
   var vs = document.querySelectorAll('.view');
   for (var j = 0; j < vs.length; j++) vs[j].className = 'view' + (vs[j].id === v ? ' on' : '');
-  if (v === 'vClaude') loadClaude();
+  if (v === 'vCrew' && last) drawCrew(last);
+  if (v === 'vClaude' || v === 'vCrew') loadClaude();
   if (v === 'vAlerts') { $('badge').style.display = 'none'; loadSettings(); }
   try { localStorage.setItem('view', v); } catch (e) {}
 }
@@ -521,9 +746,9 @@ $('rail').addEventListener('click', function (e) {
 var clTimer, clData = null;
 function loadClaude() {
   clearTimeout(clTimer);
-  if (curView !== 'vClaude') return;
+  if (curView !== 'vClaude' && !(curView === 'vCrew' && last && last.claude)) return;
   fetch('/claude' + KEY, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
-    if (!c.error) { clData = c; drawClaude(); }
+    if (!c.error) { clData = c; drawClaude(); if (last) drawCrew(last); }
   }).catch(function () {}).then(function () { clearTimeout(clTimer); clTimer = setTimeout(loadClaude, 5000); });
 }
 function until(ms) {
@@ -550,16 +775,197 @@ function drawClaude() {
   $('clMail').textContent = c.email || 'Not signed in to Claude Code';
   $('clPlan').textContent = c.plan ? c.plan + ' plan' : ''; $('clPlan').style.display = c.plan ? '' : 'none';
   var top = Math.max(a || 0, b || 0), known = a !== null || b !== null;
-  var mood = top >= 100 ? 'sleep' : (top >= 80 ? 'tired' : '');
-  if ($('bot').getAttribute('class') !== 'jump') $('bot').setAttribute('class', mood);
-  $('clSay').textContent = !known ? 'Waiting for numbers…' : (top >= 100 ? 'Limit reached. Resting…' : (top >= 80 ? 'Running low, take it easy' : 'Ready to work!'));
+  clTop = known ? top : null;
+  drawBot();
   var age = c.updated ? Date.now() / 1000 - c.updated : null;
   $('clAge').textContent = age === null ? 'Open Claude Code on your PC once to load the numbers'
     : (age < 90 ? 'Updated just now' : 'Updated ' + until(age * 1000) + ' ago');
 }
+// The pixel bot copies what Claude is doing on the PC (d.claude_now). An older server doesn't send it.
+var clTop = null, partyEnd = 0, hot = { on: false, since: 0 }, jobs = { n: 0, since: 0, down: 0, seen: 0 };
+function watchPC(d) {   // runs on every update, whichever tab is open
+  var now = Date.now(), t = d.gpu && d.gpu.temp, cpu = d.cpu.total;
+  if (hot.on ? (t >= 75 || cpu >= 75) : (t >= 80 || cpu >= 90)) {
+    if (!hot.since) hot.since = now;
+    if (now - hot.since > 8000) hot.on = true;   // short spikes don't count
+  } else { hot.since = 0; hot.on = false; }
+  if (d.claude_busy === undefined) return;
+  var n = d.claude_busy + d.claude_wait;
+  if (now - jobs.seen > 20000) { jobs.n = n; jobs.since = n ? now : 0; jobs.down = 0; }   // just connected
+  jobs.seen = now;
+  if (n >= jobs.n) { if (!jobs.n && n) jobs.since = now; jobs.n = n; jobs.down = 0; }
+  else if (!jobs.down) jobs.down = now;
+  else if (now - jobs.down > 1500) {   // a job really ended, not just a short pause
+    if (now - jobs.since > 15000) claudeDone();
+    jobs.n = n; jobs.down = 0; if (!n) jobs.since = 0;
+  }
+}
+function claudeDone() {
+  partyEnd = Date.now() + 8000;
+  if (settings && settings.claude_done && settings.claude_done.on) { toast('🎉 Claude is done!'); beep(); }
+}
+function isBirthday(t) {
+  var b = settings && settings.birthday;
+  return !!(b && b.on && b.limit === (t.getMonth() + 1) * 32 + t.getDate());
+}
+function drawBot() {
+  if (!last) return;
+  var t = new Date(), ms = t.getTime(), hr = t.getHours(), dec = t.getMonth() === 11 ? t.getDate() : 0;
+  var now = last.claude_now, low = clTop >= 80, limit = clTop >= 100, m = last.media, music = !!(m && m.playing), bday = isBirthday(t);
+  var act, f = [], say = [], idle = hr >= 5 && hr < 12 ? ['ball', 'walk', 'coffee'] : ['ball', 'walk'];
+  if (partyEnd > ms) { act = 'party'; say.push('Done! 🎉'); }
+  else if (limit) { act = music ? 'dance' : 'sleep'; say.push('Limit reached. Resting…'); }
+  else if (now === 'wait') { act = 'wait'; say.push('Claude needs your answer!'); }
+  else if (now === 'work') {
+    act = 'work'; say.push(last.claude_busy > 1 ? last.claude_busy + ' Claudes at work' : 'Working on it…');
+    if (last.claude_busy > 1) f.push('f-two');
+    if (hr >= 5 && hr < 12) f.push('f-mug');
+  }
+  else if (music) act = 'dance';
+  else if (hot.on) act = 'hot';
+  else if (now === 'nap') { act = 'sleep'; say.push('Napping. Claude is closed'); }
+  else if (now === 'play') {
+    act = idle[Math.floor(ms / 24000) % idle.length];
+    say.push({ ball: 'All done! Football time', walk: 'Just wandering around', coffee: 'Coffee break ☕' }[act]);
+  } else { act = low ? 'tired' : ''; say.push(clTop === null ? 'Waiting for numbers…' : 'Ready to work!'); }
+  if (music && act !== 'party' && act !== 'wait') { f.push('f-music'); say.push('♪ ' + (m.title || 'Music') + (m.artist ? ' – ' + m.artist : '')); }
+  if (hot.on) { f.push('f-hot'); say.push('Phew, your PC is hot!' + (last.gpu && last.gpu.temp >= 75 ? ' ' + Math.round(last.gpu.temp) + ' °C' : '')); }
+  if (low && !limit) say.push('Claude is running low');
+  if (bday) { say.push('Happy birthday! 🎂'); if (act !== 'ball' && !(act === 'work' && last.claude_busy > 1)) f.push('f-cake'); }
+  if (dec === 24 || dec === 25) say.push('Merry Christmas! 🎄');
+  // one hat at a time; at work he wears the towel
+  var hat = act === 'work' ? '' : bday ? 'f-bday' : (dec === 24 || dec === 25) ? 'f-santa' : hr < 5 ? 'f-night' :
+    (hr >= 12 && hr < 18) ? 'f-cap' : (dec >= 18 && dec <= 26) ? 'f-santa' : '';
+  if (hat) f.push('f-hat', hat);
+  var b = $('bot'), cls = (act + ' ' + f.join(' ')).trim(), txt = say[Math.floor(ms / 6000) % say.length];
+  if (b.getAttribute('class') !== cls && !/jump/.test(b.getAttribute('class') || '')) b.setAttribute('class', cls);
+  if ($('clSay').textContent !== txt) $('clSay').textContent = txt;
+}
 $('bot').addEventListener('click', function () {
-  $('bot').setAttribute('class', 'jump');
-  setTimeout(function () { $('bot').setAttribute('class', ''); drawClaude(); }, 1100);
+  $('bot').setAttribute('class', 'jump ' + (($('bot').getAttribute('class') || '').match(/f-(hat|cap|night|santa|bday)/g) || []).join(' '));
+  setTimeout(function () { $('bot').setAttribute('class', ''); drawBot(); }, 1100);
+});
+
+// crew: characters drawn as shaded shapes. AMD and NVIDIA wear their logos (trademarks of their owners).
+var INK = { amd: '#ff7a7a', intel: '#6db5f5', cpu: '#b7c2cd', nvidia: '#9bdc2a', claude: '#f0977a',
+  radeon: '#ff9466', arc: '#5fd0ff', gpu: '#b7c2cd' };
+var TONE = {   // light, main, dark
+  amd: ['#ff8a7d', '#ea3238', '#9c1219'], intel: ['#7cc4ff', '#2a86e0', '#124f94'], cpu: ['#c6d0da', '#83909d', '#4a5560'],
+  nvidia: ['#b9f04a', '#74b800', '#3f6d00'], claude: ['#f7ae90', '#dc7855', '#a34c30'],
+  radeon: ['#ffa071', '#f0512a', '#a02508'], arc: ['#86e3ff', '#1a9fe0', '#0b5590'], gpu: ['#c6d0da', '#83909d', '#4a5560']
+};
+function R(x, y, w, h, r, f, more) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + f + '" ' + (more || '') + '/>'; }
+function E(x, y, a, b, f, more) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '" fill="' + f + '" ' + (more || '') + '/>'; }
+function P(d, f, more) { return '<path d="' + d + '" fill="' + f + '" ' + (more || '') + '/>'; }
+var budNo = 0;
+var LOGO = {   // 24 x 24 artwork: [scale, x, y, path]
+  amd: [2.7, 47.6, 77, 'M18.324 9.137l1.559 1.56h2.556v2.557L24 14.814V9.137zM2 9.52l-2 4.96h1.309l.37-.982H3.9l.408.982h1.338L3.432 9.52zm4.209 0v4.955h1.238v-3.092l1.338 1.562h.188l1.338-1.556v3.091h1.238V9.52H10.47l-1.592 1.845L7.287 9.52zm6.283 0v4.96h2.057c1.979 0 2.88-1.046 2.88-2.472 0-1.36-.937-2.488-2.747-2.488zm1.237.91h.792c1.17 0 1.63.711 1.63 1.57 0 .728-.372 1.572-1.616 1.572h-.806zm-10.985.273l.791 1.932H2.008zm17.137.307l-1.604 1.603v2.25h2.246l1.604-1.607h-2.246z'],
+  nvidia: [1.7, 59.6, 91, 'M8.948 8.798v-1.43a6.7 6.7 0 0 1 .424-.018c3.922-.124 6.493 3.374 6.493 3.374s-2.774 3.851-5.75 3.851c-.398 0-.787-.062-1.158-.185v-4.346c1.528.185 1.837.857 2.747 2.385l2.04-1.714s-1.492-1.952-4-1.952a6.016 6.016 0 0 0-.796.035m0-4.735v2.138l.424-.027c5.45-.185 9.01 4.47 9.01 4.47s-4.08 4.964-8.33 4.964c-.37 0-.733-.035-1.095-.097v1.325c.3.035.61.062.91.062 3.957 0 6.82-2.023 9.593-4.408.459.371 2.34 1.263 2.73 1.652-2.633 2.208-8.772 3.984-12.253 3.984-.335 0-.653-.018-.971-.053v1.864H24V4.063zm0 10.326v1.131c-3.657-.654-4.673-4.46-4.673-4.46s1.758-1.944 4.673-2.262v1.237H8.94c-1.528-.186-2.73 1.245-2.73 1.245s.68 2.412 2.739 3.11M2.456 10.9s2.164-3.197 6.5-3.533V6.201C4.153 6.59 0 10.653 0 10.653s2.35 6.802 8.948 7.42v-1.237c-4.84-.6-6.492-5.936-6.492-5.936z']
+};
+LOGO.radeon = LOGO.amd;
+var SHAPE = { radeon: [28, 44, 104, 90, 34], arc: [28, 44, 104, 90, 34], gpu: [28, 44, 104, 90, 34],
+  amd: [29, 44, 102, 90, 24], nvidia: [28, 44, 104, 90, 34], intel: [29, 44, 102, 90, 24], cpu: [29, 44, 102, 90, 24], claude: [30, 50, 100, 82, 28] };
+function drawBud(k) {
+  // Every moving part is its own layer, so the phone's graphics chip can move it without redrawing.
+  var id = 'b' + (++budNo), t = TONE[k], q = SHAPE[k], x = q[0], y = q[1], w = q[2], h = q[3], r = q[4], cl = k === 'claude';
+  function u(n) { return 'url(#' + id + n + ')'; }
+  function stops(c) { return c.map(function (v, i) { return '<stop offset="' + i / (c.length - 1) + '" stop-color="' + v + '"/>'; }).join(''); }
+  function fade(a, b) { return '<stop offset="0" stop-color="#fff" stop-opacity="' + a + '"/><stop offset="1" stop-color="#fff" stop-opacity="' + b + '"/>'; }
+  function layer(c, inner) { return '<svg class="' + c + '" viewBox="0 0 160 164">' + inner + '</svg>'; }
+  function lin(n, inner) { return '<linearGradient id="' + id + n + '" x1="0" y1="0" x2="0" y2="1">' + inner + '</linearGradient>'; }
+  var defs = '<defs><radialGradient id="' + id + 'b" cx=".38" cy=".2" r=".95">' + stops(t) + '</radialGradient>' + lin('a', stops(t)) +
+    lin('g', fade(0.72, 0.06)) + lin('r', fade(0, 0.5)) + lin('f', stops(['#ff5a2a', '#ff9a2e', '#ffe27a'])) +
+    '<radialGradient id="' + id + 's"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>' +
+    '<clipPath id="' + id + 'c"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '"/></clipPath></defs>';
+  var ink = cl ? '#2a1410' : '#14181d', ey = cl ? 86 : 74, my = cl ? 103 : 87, line = 'stroke-width="4" stroke-linecap="round" stroke="' + ink + '"';
+  function arm(ax) { return R(ax, 84, 36, 17, 8.5, u('a')) + R(ax + 5, 86.5, 26, 5, 2.5, '#fff', 'opacity=".45"'); }
+  var body = '';
+  [47, 62, 88, 103].forEach(function (lx) { body += R(lx, 120, 10, 28, 5, u('a')) + R(lx + 2, 134, 2.6, 11, 1.3, '#fff', 'opacity=".35"'); });
+  body += R(x, y, w, h, r, u('b')) +
+    '<g clip-path="' + u('c') + '">' + R(x + 3, y + h * 0.55, w - 6, h * 0.45 - 2, r - 3, u('r'), 'opacity=".5"') +                 // light bouncing off the desk
+    R(x + r * 0.3, y + 3.5, w - r * 0.6, h * 0.34, h * 0.17, u('g')) + '</g>' +                      // glossy top
+    E(x + w * 0.2, y + h * 0.13, 8, 3.6, '#fff', 'opacity=".95" transform="rotate(-24 ' + (x + w * 0.2) + ' ' + (y + h * 0.13) + ')"') +
+    P('M71 ' + my + 'q9 8 18 0', 'none', line) +
+    E(47, my - 2, 6.5, 4, cl ? '#ff8f7a' : '#fff', 'opacity="' + (cl ? 0.6 : 0.22) + '"') + E(113, my - 2, 6.5, 4, cl ? '#ff8f7a' : '#fff', 'opacity="' + (cl ? 0.6 : 0.22) + '"');
+  if (LOGO[k]) body += P(LOGO[k][3], '#fff', 'transform="translate(' + LOGO[k][1] + ' ' + LOGO[k][2] + ') scale(' + LOGO[k][0] + ')"');
+  else if (!cl) body += R(68, 101, 24, 24, 5, 'none', 'stroke="#fff" stroke-width="3"') + R(75, 108, 10, 10, 2, '#fff');
+  if (k === 'radeon' || k === 'arc' || k === 'gpu') {   // graphics characters wear a headset
+    body += P('M27 66C27 24 133 24 133 66', 'none', 'stroke="#20262e" stroke-width="7" stroke-linecap="round"') + P('M36 47C52 31 100 30 118 42', 'none', 'stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".45"');
+    [18, 126].forEach(function (hx) { body += R(hx, 56, 16, 27, 7.5, '#20262e') + R(hx + 3.5, 60, 4, 17, 2, '#fff', 'opacity=".3"'); });
+  }
+  var glint = '<g clip-path="' + u('c') + '">' + P('M' + (x + w * 0.62) + ' ' + (y - 4) + 'h13l-34 ' + (h + 8) + 'h-13z', '#fff', 'opacity=".26"') +
+    P('M' + (x + w * 0.8) + ' ' + (y - 4) + 'h5l-34 ' + (h + 8) + 'h-5z', '#fff', 'opacity=".2"') + '</g>' +
+    P('M' + (x + w - 8) + ' ' + (y - 5) + 'q1.6 9 10 10q-8.400 1-10 10q-1.600-9-10-10q8.400-1 10-10z', '#fff');
+  var eyes = E(60, ey, 7, 10, ink) + E(100, ey, 7, 10, ink) + E(57.8, ey - 4, 2.7, 3.4, '#fff') + E(97.8, ey - 4, 2.7, 3.4, '#fff') +
+    E(62.4, ey + 4.500, 1.4, 1.7, '#fff', 'opacity=".7"') + E(102.4, ey + 4.500, 1.4, 1.7, '#fff', 'opacity=".7"');
+  var fire = P('M80 4C90 18 102 24 98 40C95 50 65 50 62 40C58 26 74 22 80 4z', u('f')) + P('M81 22C86 30 91 34 89 41C87 47 73 47 71 41C69 34 79 32 81 22z', '#fff3b8', 'opacity=".85"');
+  return '<div class="rig">' + layer('shade', defs + E(80, 153, 46, 7, u('s'))) + '<div class="all">' +
+    layer('hot', fire) + layer('aL', arm(12)) + layer('aR', arm(112)) + layer('body', body) + layer('glint', glint) + layer('open', eyes) +
+    layer('shut', P('M52 ' + ey + 'q8 7 16 0M92 ' + ey + 'q8 7 16 0', 'none', line)) + layer('drop', P('M122 54q8 11 0 15q-8-4 0-15z', '#8fd3ff')) + '</div>' +
+    layer('zz', '<text x="122" y="38" font-size="15">z</text>') + layer('zz z2', '<text x="136" y="22" font-size="21">z</text>') + '</div>';
+}
+var SAYS = {
+  cpu: { sleep: 'Zzz… nothing to do', '': 'Cruising along', busy: 'Working on it!', hard: 'Full power!' },
+  gpu: { sleep: 'Napping. Got a game?', '': 'Pushing pixels', busy: 'Warming up!', hard: 'Maximum graphics!' },
+  claude: { sleep: 'Limit reached. Resting…', '': 'Ready to work!', busy: 'Getting used a lot', tired: 'Running low!' }
+};
+var TAPS = { cpu: ['Hey! I was counting', 'Boing!', 'Need more threads?'], gpu: ['Wheee!', 'One more frame!', 'That tickles!'],
+  claude: ['Hi there!', 'What are we building?', 'Boing!'] };
+var crewKey = '', crewTap = {};
+function gpuBud(g, job, name) {
+  var u = g.util || 0, t = g.temp, n = g.name;
+  return { k: /nvidia/i.test(n) ? 'nvidia' : (/amd|radeon/i.test(n) ? 'radeon' : (/intel/i.test(n) ? 'arc' : 'gpu')), job: job,
+    who: name || n.replace('GeForce ', '').replace(' Laptop GPU', ''),
+    st: 'GPU ' + Math.round(u) + '%' + (t == null ? '' : ' · ' + Math.round(t) + ' °C'),
+    mood: (u >= 80 || t >= 85) ? 'hard' : (u >= 30 ? 'busy' : (u < 3 ? 'sleep' : '')) };
+}
+function crewOf(d) {
+  var list = [], cpu = d.info.cpu || '', p = d.cpu.total, g = d.gpu;
+  list.push({ k: /amd|ryzen/i.test(cpu) ? 'amd' : (/intel/i.test(cpu) ? 'intel' : 'cpu'), job: 'cpu',
+    who: cpu.split(/ w\/| with | @ | CPU/)[0].replace(/\((R|TM)\)/gi, ''), st: 'CPU ' + Math.round(p) + '%',
+    mood: p >= 80 ? 'hard' : (p >= 35 ? 'busy' : (p < 4 ? 'sleep' : '')) });
+  if (d.igpu) list[0].mini = gpuBud(d.igpu, 'igpu', (cpu.match(/ (?:w\/|with) (.+?)(?: Graphics)?$/) || [])[1]);
+  if (g) list.push(gpuBud(g, 'gpu'));
+  if (d.claude) {
+    var c = clData || {}, a = null;
+    [c.five_hour, c.seven_day].forEach(function (w) {
+      if (w && !(w.resets_at && new Date(w.resets_at).getTime() <= Date.now())) a = Math.max(a || 0, Math.round(w.used));
+      else if (w && a === null) a = 0;
+    });
+    list.push({ k: 'claude', job: 'claude', who: 'Claude' + (c.plan ? ' ' + c.plan : ''), st: a === null ? 'Loading limits…' : Math.max(0, 100 - a) + '% left',
+      mood: a >= 100 ? 'sleep' : (a >= 80 ? 'tired' : (a >= 60 ? 'busy' : '')) });
+  }
+  return list;
+}
+function drawCrew(d) {
+  var list = crewOf(d), key = list.map(function (b) { return b.k + (b.mini ? '+' + b.mini.k : ''); }).join();
+  if (key !== crewKey) {
+    crewKey = key;
+    $('vCrew').innerHTML = list.map(function (b) {
+      return '<div class="card" data-job="' + b.job + '"><div class="bud">' + drawBud(b.k) + '<div class="say" style="color:' + INK[b.k] + '"></div><div class="who"></div><div class="st"></div></div>' +
+        (b.mini ? '<div class="bud mini" data-job="' + b.mini.job + '">' + drawBud(b.mini.k) + '<div><div class="who"></div><div class="st"></div></div></div>' : '') + '</div>';
+    }).join('');
+  }
+  $('vCrew').classList[list[0].mini ? 'add' : 'remove']('duo');   // every time: show() resets the class
+  list.forEach(function (b, i) {
+    var card = $('vCrew').children[i];
+    moodBud(card.children[0], b, 'bud ');
+    if (b.mini) moodBud(card.children[1], b.mini, 'bud mini ');
+  });
+}
+function moodBud(e, b, cls) {
+  var tap = crewTap[b.job], on = tap && tap.until > Date.now(), say = e.querySelector('.say');
+  cls += on && tap.until - Date.now() > 1500 ? 'jump' : b.mood;
+  if (e.className !== cls) e.className = cls;   // only on change, so the animation doesn't restart
+  if (say) say.textContent = on ? tap.text : SAYS[b.job][b.mood];
+  e.querySelector('.who').textContent = b.who; e.querySelector('.st').textContent = !say && on ? tap.text : b.st;
+}
+$('vCrew').addEventListener('click', function (e) {
+  var t = e.target; while (t && t !== this && !(t.getAttribute && t.getAttribute('data-job'))) t = t.parentNode;
+  if (!t || t === this || !last) return;
+  var j = t.getAttribute('data-job'), l = TAPS[j] || TAPS.gpu;
+  crewTap[j] = { text: l[Math.floor(Math.random() * l.length)], until: Date.now() + 2600 };
+  drawCrew(last);
 });
 
 // toast + confirm sheet
@@ -652,20 +1058,30 @@ var RULES = [
   { k: 'gpu_temp', ic: '🔥', name: 'GPU too hot', how: 'beep + red banner', unit: ' °C', step: 5, min: 50, max: 100, word: 'above' },
   { k: 'ram', ic: '🧠', name: 'RAM almost full', how: 'beep + red banner', unit: ' %', step: 5, min: 50, max: 99, word: 'above' },
   { k: 'ssd_free_gb', ic: '💾', name: 'SSD space low', how: 'banner, once a day', unit: ' GB', step: 5, min: 5, max: 200, word: 'under' },
-  { k: 'battery', ic: '🔋', name: 'Laptop battery low', how: 'beep + banner, on battery only', unit: ' %', step: 5, min: 5, max: 80, word: 'under' }
+  { k: 'battery', ic: '🔋', name: 'Laptop battery low', how: 'beep + banner, on battery only', unit: ' %', step: 5, min: 5, max: 80, word: 'under' },
+  { k: 'claude_done', ic: '🎉', name: 'Claude finished a job', how: 'beep + banner, for jobs over 15 seconds', plain: true },
+  { k: 'birthday', ic: '🎂', name: 'Birthday', how: 'the Claude bot gets a cake', date: true }
 ];
 var settings = null, editing = 0; // editing: changes not yet saved on the PC
 function loadSettings() {
   return fetch('/settings' + KEY, { cache: 'no-store' }).then(function (r) { return r.json(); })
     .then(function (s) { if (!editing) { settings = s; drawSettings(); } }).catch(function () {});
 }
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+function stepper(text, part) {
+  return '<span class="step' + (part ? ' short' : '') + '"><span data-d="-1" data-p="' + part + '">&minus;</span><b>' + text + '</b><span data-d="1" data-p="' + part + '">+</span></span>';
+}
+function stepDate(v, part, by) {   // stored as month * 32 + day
+  var m = (v >> 5) - 1, d = v & 31;
+  if (part === 'm') { m = (m + by + 12) % 12; d = Math.min(d, DAYS[m]); } else d = (d - 1 + by + DAYS[m]) % DAYS[m] + 1;
+  return (m + 1) * 32 + d;
+}
 function drawSettings() {
   if (!settings) return;
-  $('alertRows').innerHTML = RULES.map(function (r) {
+  $('alertRows').innerHTML = RULES.filter(function (r) { return settings[r.k]; }).map(function (r) {
     var s = settings[r.k];
     return '<div class="arow" data-k="' + r.k + '"><span class="ic">' + r.ic + '</span><span class="nm">' + r.name + '<small>' + r.how +
-      '</small></span><span class="step"><span data-d="-1">&minus;</span><b>' + r.word + ' ' + Math.round(s.limit) + r.unit +
-      '</b><span data-d="1">+</span></span><span class="sw' + (s.on ? ' on' : '') + '" data-sw="1"></span></div>';
+      '</small></span>' + (r.plain ? '' : r.date ? stepper(MONTHS[(s.limit >> 5) - 1], 'm') + stepper(s.limit & 31, 'd') : stepper(r.word + ' ' + Math.round(s.limit) + r.unit, '')) + '<span class="sw' + (s.on ? ' on' : '') + '" data-sw="1"></span></div>';
   }).join('');
 }
 var saveT = null;
@@ -673,7 +1089,8 @@ $('alertRows').addEventListener('click', function (e) {
   var t = e.target, row = t; while (row && !row.getAttribute('data-k')) row = row.parentNode;
   if (!row || !settings) return;
   var k = row.getAttribute('data-k'), r = null; RULES.forEach(function (x) { if (x.k === k) r = x; });
-  if (t.getAttribute('data-d')) settings[k].limit = Math.max(r.min, Math.min(r.max, settings[k].limit + r.step * +t.getAttribute('data-d')));
+  if (t.getAttribute('data-d') && r.date) settings[k].limit = stepDate(settings[k].limit, t.getAttribute('data-p'), +t.getAttribute('data-d'));
+  else if (t.getAttribute('data-d')) settings[k].limit = Math.max(r.min, Math.min(r.max, settings[k].limit + r.step * +t.getAttribute('data-d')));
   else if (t.getAttribute('data-sw')) settings[k].on = !settings[k].on;
   else return;
   drawSettings();

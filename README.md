@@ -19,7 +19,7 @@ No cloud. No account. No ads. A **tiny Android app** plus one Python script on y
 
 - 🧠 **CPU**: total %, clock speed, a live bar for every core, 1-minute graph
 - 🧮 **RAM**: used / free, graph
-- 🎮 **GPU** (NVIDIA): usage, temperature, VRAM, power draw
+- 🎮 **GPU** (NVIDIA, AMD, Intel): usage and memory, plus temperature and power draw on NVIDIA
 - 💾 **SSD**: space used / free, live read & write speed, drive health
 - 🌐 **Network**: live download / upload speed, data used since boot
 - 📋 **Top apps**: what's eating your CPU and RAM right now
@@ -27,7 +27,10 @@ No cloud. No account. No ads. A **tiny Android app** plus one Python script on y
 - 🎛️ **Controls tab** *(new in v1.1)*: see what's playing (Spotify, YouTube…), play / pause / skip, volume slider, mute, plus Lock · Screenshot · Sleep · Shut down · Restart buttons
 - ✋ **Hold an app to close it** *(v1.1)*: long-press a frozen app in *Top apps* → **Close app**. Windows system processes are protected.
 - 🔔 **Alerts** *(v1.1)*: beep + vibrate + red banner when the GPU runs hot, RAM is full, the SSD is low or the laptop battery is low. Pick the limits in the Alerts tab.
-- 🤖 **Claude tab** *(new, optional)*: see how much of your Claude 5-hour and weekly limits is left, with a little animated bot. It only appears if [Claude Code](https://claude.com/claude-code) is installed and signed in on the PC. It uses Claude Code's own `/usage` command, so PC Monitor never reads your Claude password or login key. Not an official Anthropic feature.
+- 👾 **Crew tab** *(new in v1.2)*: your CPU, graphics card and Claude as little characters. They nap when idle, speed up under load and catch fire at full power. AMD, Intel and NVIDIA each get their own, and graphics built into the CPU get a mini one. Tap them!
+- 🤖 **Claude tab** *(new in v1.2, optional)*: see how much of your Claude 5-hour and weekly limits is left, with a little animated bot. It only appears if [Claude Code](https://claude.com/claude-code) is installed and signed in on the PC. It uses Claude Code's own `/usage` command, so PC Monitor never reads your Claude password or login key. Not an official Anthropic feature.
+  - 📝 **The bot copies what Claude Code is doing on your PC**: he writes at a desk with a towel on his head while Claude works, waves when it needs your answer, plays football when it's finished and naps when it's closed. It only uses each session's busy / idle status, never your chats.
+  - 🎧 He also dances to whatever is playing on the PC, sweats when it runs hot, changes hats through the day, and throws a party (with an optional beep) when a job is done.
 - 🔍 **Finds your PC automatically** on Wi-Fi. No IP addresses to type.
 - 🔌 Works over **USB cable** too (no Wi-Fi needed)
 - 🔒 **Private**: stats never leave your network. New phones need your OK on the PC (press **Y**), like pairing a Bluetooth device.
@@ -95,7 +98,7 @@ PC: server.py ──(every second: CPU, RAM, GPU, SSD, network, apps)──┐
           Phone app ◄──── HTTP 8765 (approved token) ─┘  shows the dashboard
 ```
 
-- **`pcmonitor/server.py`**: reads stats with [`psutil`](https://github.com/giampaolo/psutil) and `nvidia-smi`, serves them on port 8765.
+- **`pcmonitor/server.py`**: reads stats with [`psutil`](https://github.com/giampaolo/psutil) and `nvidia-smi` (Windows' own GPU counters for AMD and Intel), serves them on port 8765.
 - **`pcmonitor/index.html`**: the dashboard (plain HTML/JS, works on old WebViews).
 - **`pcmonitor/android/`**: a ~20 KB Android app (no Android Studio needed to build it).
 
@@ -131,7 +134,7 @@ The APK appears as `pcmonitor/PC-Monitor.apk`.
 | No *"Allow it?"* question on the PC | Click into the PC Monitor window, then reopen the app on the phone. |
 | Pressed **N** by mistake | Tap **Ask again** on the phone. |
 | Forget all paired phones | Delete `pcmonitor/paired-phones.json` and restart PC Monitor. |
-| GPU shows *Idle* | GPU stats need an NVIDIA GPU (`nvidia-smi`). Other GPUs are on the roadmap. |
+| GPU shows *Idle* | PC Monitor can't read your GPU. Update its driver, then restart PC Monitor. AMD and Intel show usage and memory, but no temperature. |
 | `Port 8765 is busy` | PC Monitor is already running in another window. |
 | Controls tab shows *Nothing playing* / no volume | Close PC Monitor and start it again: **Start PC Monitor.bat** installs the extras (`pycaw`, `winrt`) the first time. |
 | New tabs don't show up | Close the old PC Monitor window and run **Start PC Monitor.bat** again (the dashboard comes from your PC). |
@@ -142,9 +145,10 @@ The APK appears as `pcmonitor/PC-Monitor.apk`.
 
 - [x] 🎛️ Remote buttons: lock, sleep, volume, media controls *(v1.1)*
 - [x] 🔔 Alerts when the PC runs hot or RAM is full *(v1.1)*
-- [x] 🤖 Claude usage tab
+- [x] 🤖 Claude usage tab *(v1.2)*
+- [x] 👾 Crew tab with animated characters *(v1.2)*
 - [ ] 🎹 Stream Deck–style macro pad
-- [ ] 🟥 AMD / Intel GPU stats
+- [x] 🟥 AMD / Intel GPU stats *(v1.2)*
 - [ ] 🐧 Linux & macOS support
 
 Ideas and PRs are welcome. Open an issue!
@@ -156,3 +160,5 @@ Ideas and PRs are welcome. Open an issue!
 If this gave your old phone a second life, **please star the repo**. It helps other people find it!
 
 MIT License © ManasTarare
+
+<sub>AMD and the AMD Arrow logo are trademarks of Advanced Micro Devices, Inc. NVIDIA and the NVIDIA logo are trademarks of NVIDIA Corporation. Claude is a trademark of Anthropic. They are used here only to show which hardware or service is in your PC, and are not covered by this project's MIT license. This is a fan project, not affiliated with or endorsed by any of these companies.</sub>
