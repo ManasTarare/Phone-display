@@ -3,7 +3,8 @@ title PC Monitor
 cd /d "%~dp0"
 
 rem ---- Python + psutil ----
-where python >nul 2>&1
+rem (really run it: Windows has a fake "python" that only opens the Microsoft Store)
+python -c "" >nul 2>&1
 if errorlevel 1 (
   echo Python is not installed. Get it from https://www.python.org/downloads/
   echo  or run:  winget install Python.Python.3.12
@@ -26,8 +27,8 @@ set "ADB="
 for /f "delims=" %%A in ('where adb 2^>nul') do if not defined ADB set "ADB=%%A"
 if not defined ADB if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
 if not defined ADB for /d %%D in ("%LOCALAPPDATA%\Microsoft\WinGet\Packages\Google.PlatformTools*") do if exist "%%D\platform-tools\adb.exe" set "ADB=%%D\platform-tools\adb.exe"
-rem Runs in the background, so a stuck USB connection can never stop PC Monitor from starting.
-if defined ADB start "" /b "%ADB%" reverse tcp:8765 tcp:8765 >nul 2>&1
+rem server.py makes the link once it knows its port (in the background, so stuck USB can't block it).
+set "PCMON_ADB=%ADB%"
 
 python server.py %*
 pause

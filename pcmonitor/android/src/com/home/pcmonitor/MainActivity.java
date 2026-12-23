@@ -34,7 +34,7 @@ import java.security.SecureRandom;
  * The first time, it asks the PC for permission; you press Y on the PC. Then it shows the live stats.
  */
 public class MainActivity extends Activity {
-    private static final int HTTP_PORT = 8765;
+    private static final String USB = "127.0.0.1:8765";   // adb reverse always uses this port on the phone
     private static final int BEACON_PORT = 8766;
     private static final String WAITING = "file:///android_asset/waiting.html";
 
@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private volatile boolean running;
     private volatile Screen screen = Screen.WAITING;
-    private volatile String shownHost;     // PC the screen is about (null when waiting)
+    private volatile String shownHost;     // "address:port" of the PC on screen (null when waiting)
     private volatile boolean askAgain;     // "Ask again" tapped after a refusal
     private Thread finder;
     private WifiManager.MulticastLock wifiLock;
@@ -150,11 +150,12 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
     }
 
-    /** Is something listening on the PC Monitor port at this address? */
+    /** Is something listening at this "address:port"? */
     private static boolean reachable(String host, int timeoutMs) {
         Socket so = new Socket();
         try {
-            so.connect(new InetSocketAddress(host, HTTP_PORT), timeoutMs);
+            int i = host.lastIndexOf(':');
+            so.connect(new InetSocketAddress(host.substring(0, i), Integer.parseInt(host.substring(i + 1))), timeoutMs);
             return true;
         } catch (Exception e) {
             return false;
@@ -171,7 +172,7 @@ public class MainActivity extends Activity {
     private static String get(String host, String pathAndQuery) {
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL("http://" + host + ":" + HTTP_PORT + pathAndQuery).openConnection();
+            c = (HttpURLConnection) new URL("http://" + host + pathAndQuery).openConnection();
             c.setConnectTimeout(1500);
             c.setReadTimeout(1500);
             int code = c.getResponseCode();
@@ -227,8 +228,8 @@ public class MainActivity extends Activity {
             String found = null;
 
             // 1) USB cable (adb reverse): works without Wi-Fi and needs no approval
-            if (reachable("127.0.0.1", 300)) {
-                found = "127.0.0.1";
+            if (reachable(USB, 300)) {
+                found = USB;
             } else if (udp != null) {
                 // 2) Listen for the PC saying "PCMON1 <port> <name>" on the Wi-Fi
                 try {
@@ -236,9 +237,12 @@ public class MainActivity extends Activity {
                     udp.receive(p);
                     String msg = new String(p.getData(), 0, p.getLength(), "UTF-8");
                     if (msg.startsWith("PCMON1")) {
-                        found = p.getAddress().getHostAddress();
                         String[] parts = msg.split(" ", 3);
-                        if (parts.length == 3) pcName = parts[2].trim();
+                        int port = Integer.parseInt(parts[1]);   // not always 8765: Windows may block that one
+                        found = p.getAddress().getHostAddress() + ":" + port;
+                        // A PC on two networks has two addresses: stay with the one that works
+                        if (shownHost != null && !found.equals(shownHost) && reachable(shownHost, 800)) found = shownHost;
+                        else if (parts.length == 3) pcName = parts[2].trim();
                     }
                 } catch (SocketTimeoutException ignored) {
                 } catch (Exception e) {
@@ -306,7 +310,7 @@ public class MainActivity extends Activity {
     private void showDash(String host) {
         shownHost = host;
         screen = Screen.DASH;
-        final String url = "http://" + host + ":" + HTTP_PORT + "/?k=" + enc(token());
+        final String url = "http://" + host + "/?k=" + enc(token());
         runOnUiThread(new Runnable() { public void run() { web.loadUrl(url); } });
     }
 

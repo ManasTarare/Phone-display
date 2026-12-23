@@ -9,6 +9,7 @@ Press Y and that phone is remembered (paired-phones.json). Delete that file to f
 """
 import ctypes
 import hmac
+import ipaddress
 import json
 import os
 import platform
@@ -28,7 +29,11 @@ try:
 except ImportError:
     sys.exit("psutil is missing. Install it with:  python -m pip install psutil")
 
-PORT = int(os.environ.get("PCMON_PORT", "8765"))
+# Windows (Hyper-V, Docker, WSL) sometimes reserves 8765, so there are spares. The phone app learns the port
+# from the beacon. "Allow Wi-Fi (firewall).bat" opens the same three: keep both lists equal.
+PORTS = [int(os.environ["PCMON_PORT"])] if os.environ.get("PCMON_PORT") else [8765, 18765, 28765]
+PORT = PORTS[0]
+USB_PORT = 8765  # what the app opens on the phone's side of a USB cable
 BEACON_PORT = 8766
 HERE = os.path.dirname(os.path.abspath(__file__))
 IS_WIN = os.name == "nt"
@@ -929,23 +934,85 @@ def lan_ip():
         s.close()
 
 
+def beacon_routes():
+    """[(own address, broadcast address)], one per network this PC is on (Wi-Fi, Ethernet, hotspot...)."""
+    main, found, seen = lan_ip(), [], set()
+    try:
+        up = {name for name, st in psutil.net_if_stats().items() if st.isup}
+        cards = [(a.address, a.netmask) for name, addrs in psutil.net_if_addrs().items() if name in up
+                 for a in addrs if a.family == socket.AF_INET and a.netmask]
+    except Exception:
+        cards = []
+    # Only one address per network: with Ethernet and Wi-Fi on the same router, the phone would see two PCs.
+    for ip, mask in sorted(cards, key=lambda x: x[0] != main):
+        try:
+            net = ipaddress.ip_network(f"{ip}/{mask}", strict=False)
+        except ValueError:
+            continue
+        if net.is_loopback or net.is_link_local or net.prefixlen > 30 or net in seen:
+            continue
+        seen.add(net)
+        found.append((ip, str(net.broadcast_address)))
+    if not found and main.count(".") == 3:
+        found.append((main, main.rsplit(".", 1)[0] + ".255"))
+    return found
+
+
 def beacon():
-    """Say "I'm here" on the Wi-Fi every second so the phone app finds this PC by itself.
+    """Say "I'm here" on every local network each second so the phone app finds this PC by itself.
     The message holds only the port and PC name, never the pairing code."""
     msg = f"PCMON1 {PORT} {NAME}".encode()
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    tick, routes = 0, []
     while True:
-        ip = lan_ip()
-        targets = ["255.255.255.255"]
-        if ip.count(".") == 3:
-            targets.append(ip.rsplit(".", 1)[0] + ".255")
-        for t in targets:
+        if tick % 10 == 0:  # Wi-Fi may connect or change later
+            routes = beacon_routes()
+        tick += 1
+        for ip, broadcast in routes:
             try:
-                s.sendto(msg, (t, BEACON_PORT))
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                    s.bind((ip, 0))  # leave through this network, not just the default one
+                    for t in (broadcast, "255.255.255.255"):
+                        s.sendto(msg, (t, BEACON_PORT))
             except OSError:
                 pass
         time.sleep(1)
+
+
+def is_pc_monitor(port):
+    """Is another PC Monitor already answering on this port?"""
+    import http.client
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
+    try:
+        c.request("GET", "/hello")
+        return json.loads(c.getresponse().read(200)).get("name") is not None
+    except (OSError, ValueError, AttributeError, http.client.HTTPException):
+        return False
+    finally:
+        c.close()
+
+
+def open_server(host):
+    """Start on the first port that works."""
+    for port in PORTS:
+        try:
+            return ThreadingHTTPServer((host, port), Handler)
+        except OSError:
+            if is_pc_monitor(port):
+                sys.exit("PC Monitor is already running in another window.")
+            print(f"  Port {port} is blocked by Windows or used by another program.")
+    sys.exit("  No free port. Restart Windows and try again.")
+
+
+def usb_link():
+    """If adb is installed and a phone is plugged in, connect it to our port."""
+    adb = os.environ.get("PCMON_ADB")
+    if adb:
+        try:
+            subprocess.Popen([adb, "reverse", f"tcp:{USB_PORT}", f"tcp:{PORT}"], creationflags=NO_WINDOW,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":
@@ -953,8 +1020,6 @@ if __name__ == "__main__":
     host = "0.0.0.0" if wifi else "127.0.0.1"
     threading.Thread(target=sampler, daemon=True).start()
     threading.Thread(target=media_poller, daemon=True).start()
-    if wifi:
-        threading.Thread(target=beacon, daemon=True).start()
     if IS_WIN:
         # Clicking inside the black window ("QuickEdit") pauses programs on Windows. Turn that off.
         try:
@@ -968,10 +1033,11 @@ if __name__ == "__main__":
             pass
         # Never share the port with an old copy of PC Monitor.
         ThreadingHTTPServer.allow_reuse_address = False
-    try:
-        srv = ThreadingHTTPServer((host, PORT), Handler)
-    except OSError:
-        sys.exit(f"Port {PORT} is busy. Is PC Monitor already running?")
+    srv = open_server(host)
+    PORT = srv.server_address[1]
+    if wifi:
+        threading.Thread(target=beacon, daemon=True).start()
+    usb_link()
     print("")
     print("  PC Monitor is running  -  " + NAME)
     print("  ------------------------------------------")
@@ -981,6 +1047,11 @@ if __name__ == "__main__":
         print(f"  Paired phones: {n}" + ("" if n else "  (open the app on your phone; it will ask here)"))
     else:
         print("  USB-only mode: plug in the phone, then open the app.")
+    if PORT != PORTS[0]:
+        print("")
+        print(f"  Using port {PORT} instead of {PORTS[0]}. For Wi-Fi this needs:")
+        print("    - phone app 1.2.1 or newer (from the Releases page)")
+        print('    - "Allow Wi-Fi (firewall).bat" run once more')
     print("")
     print("  Keep this window open. Close it to stop.")
     sys.stdout.flush()

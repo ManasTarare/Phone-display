@@ -98,7 +98,7 @@ PC: server.py ──(every second: CPU, RAM, GPU, SSD, network, apps)──┐
           Phone app ◄──── HTTP 8765 (approved token) ─┘  shows the dashboard
 ```
 
-- **`pcmonitor/server.py`**: reads stats with [`psutil`](https://github.com/giampaolo/psutil) and `nvidia-smi` (Windows' own GPU counters for AMD and Intel), serves them on port 8765.
+- **`pcmonitor/server.py`**: reads stats with [`psutil`](https://github.com/giampaolo/psutil) and `nvidia-smi` (Windows' own GPU counters for AMD and Intel), serves them on port 8765 (or a spare, 18765 / 28765, if Windows blocks it).
 - **`pcmonitor/index.html`**: the dashboard (plain HTML/JS, works on old WebViews).
 - **`pcmonitor/android/`**: a ~20 KB Android app (no Android Studio needed to build it).
 
@@ -130,12 +130,13 @@ The APK appears as `pcmonitor/PC-Monitor.apk`.
 
 | Problem | Fix |
 |---|---|
-| App says *"Looking for your PC…"* forever | Same Wi-Fi? Ran **Allow Wi-Fi (firewall).bat**? Some guest / office networks block devices from seeing each other, so use USB mode. |
+| App says *"Looking for your PC…"* forever | Same Wi-Fi? Newest phone app? Ran **Allow Wi-Fi (firewall).bat**? Run **Check connection.bat** on the PC: it says what is blocking the phone. Some guest / office networks block devices from seeing each other, so use USB mode. |
 | No *"Allow it?"* question on the PC | Click into the PC Monitor window, then reopen the app on the phone. |
 | Pressed **N** by mistake | Tap **Ask again** on the phone. |
 | Forget all paired phones | Delete `pcmonitor/paired-phones.json` and restart PC Monitor. |
 | GPU shows *Idle* | PC Monitor can't read your GPU. Update its driver, then restart PC Monitor. AMD and Intel show usage and memory, but no temperature. |
-| `Port 8765 is busy` | PC Monitor is already running in another window. |
+| `Port 8765 is blocked…` | Windows (often Hyper-V, Docker or WSL) or another program is using that port. PC Monitor moves to 18765 or 28765 by itself. For Wi-Fi, install the newest phone app and run **Allow Wi-Fi (firewall).bat** once more. |
+| `PC Monitor is already running` | It's open in another window. Use that one, or close it first. |
 | Controls tab shows *Nothing playing* / no volume | Close PC Monitor and start it again: **Start PC Monitor.bat** installs the extras (`pycaw`, `winrt`) the first time. |
 | New tabs don't show up | Close the old PC Monitor window and run **Start PC Monitor.bat** again (the dashboard comes from your PC). |
 

@@ -8,6 +8,7 @@ pcmonitor/paired-phones.json
 # Built app and build output (publish the APK in GitHub Releases instead)
 *.apk
 *.apk.idsig
+PC-Monitor-*.zip
 pcmonitor/android/build/
 
 # Python / OS junk
