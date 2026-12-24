@@ -28,10 +28,13 @@ import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.security.SecureRandom;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * PC Monitor: finds the PC by itself (USB cable first, then the Wi-Fi beacon).
- * The first time, it asks the PC for permission; you press Y on the PC. Then it shows the live stats.
+ * It asks the PC for permission; you press Y on the PC. Then it shows the live stats.
+ * Once connected it stays with that PC and never asks another one, until you choose "Another PC".
  */
 public class MainActivity extends Activity {
     private static final String USB = "127.0.0.1:8765";   // adb reverse always uses this port on the phone
@@ -45,7 +48,12 @@ public class MainActivity extends Activity {
     private volatile boolean running;
     private volatile Screen screen = Screen.WAITING;
     private volatile String shownHost;     // "address:port" of the PC on screen (null when waiting)
+    private volatile String shownName = "your PC";
+    private volatile String lockedHost;    // the Wi-Fi PC we are connected to: no other PC is asked while this is set
+    private volatile String lockedName;
+    private final Set<String> refused = new HashSet<>();   // PCs that said no (finder thread only)
     private volatile boolean askAgain;     // "Ask again" tapped after a refusal
+    private volatile boolean otherPc;      // "Another PC" tapped
     private Thread finder;
     private WifiManager.MulticastLock wifiLock;
 
@@ -71,6 +79,9 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface
         public void retry() { askAgain = true; }
+
+        @JavascriptInterface
+        public void another() { otherPc = true; }
 
         @JavascriptInterface
         public void buzz(int ms) { vibrate(new long[] {0, Math.max(10, Math.min(ms, 1000))}); }
@@ -210,6 +221,27 @@ public class MainActivity extends Activity {
         return (a < 0 || b < 0) ? "" : reply.substring(a + 1, b);
     }
 
+    /** Wait up to 1.5 s for a PC saying "PCMON1 <port> <name>". Returns {"address:port", name} or null. */
+    private String[] hear(DatagramSocket udp) {
+        if (udp == null) { sleep(1500); return null; }
+        try {
+            DatagramPacket p = new DatagramPacket(new byte[256], 256);
+            udp.setSoTimeout(1);                       // drop old messages first: that PC may be taken by now
+            try { for (int i = 0; i < 500; i++) udp.receive(p); } catch (SocketTimeoutException ignored) { }
+            udp.setSoTimeout(1500);
+            p.setLength(256);
+            udp.receive(p);
+            String[] parts = new String(p.getData(), 0, p.getLength(), "UTF-8").split(" ", 3);
+            if (parts.length < 3 || !parts[0].equals("PCMON1")) return null;
+            return new String[] { p.getAddress().getHostAddress() + ":" + Integer.parseInt(parts[1]), parts[2].trim() };
+        } catch (SocketTimeoutException e) {
+            return null;
+        } catch (Exception e) {
+            sleep(1000);
+            return null;
+        }
+    }
+
     private void findLoop() {
         DatagramSocket udp = null;
         int misses = 0, ticks = 0;
@@ -218,45 +250,55 @@ public class MainActivity extends Activity {
             udp.setReuseAddress(true);
             udp.setBroadcast(true);
             udp.bind(new InetSocketAddress(BEACON_PORT));
-            udp.setSoTimeout(1500);
         } catch (Exception e) {
             udp = null;
         }
-        byte[] buf = new byte[256];
-        String pcName = "your PC";
         while (running) {
-            String found = null;
+            if (otherPc) {
+                otherPc = false;
+                lockedHost = null;
+                refused.clear();
+                showWaiting();
+            }
+            if (askAgain) {
+                askAgain = false;
+                if (shownHost != null) { refused.remove(shownHost); ask(shownHost, shownName); }
+            }
+            String found = null, name = shownName;
 
-            // 1) USB cable (adb reverse): works without Wi-Fi and needs no approval
             if (reachable(USB, 300)) {
+                // 1) USB cable (adb reverse): works without Wi-Fi and needs no approval
                 found = USB;
-            } else if (udp != null) {
-                // 2) Listen for the PC saying "PCMON1 <port> <name>" on the Wi-Fi
-                try {
-                    DatagramPacket p = new DatagramPacket(buf, buf.length);
-                    udp.receive(p);
-                    String msg = new String(p.getData(), 0, p.getLength(), "UTF-8");
-                    if (msg.startsWith("PCMON1")) {
-                        String[] parts = msg.split(" ", 3);
-                        int port = Integer.parseInt(parts[1]);   // not always 8765: Windows may block that one
-                        found = p.getAddress().getHostAddress() + ":" + port;
-                        // A PC on two networks has two addresses: stay with the one that works
-                        if (shownHost != null && !found.equals(shownHost) && reachable(shownHost, 800)) found = shownHost;
-                        else if (parts.length == 3) pcName = parts[2].trim();
-                    }
-                } catch (SocketTimeoutException ignored) {
-                } catch (Exception e) {
-                    sleep(1000);
+                name = "your PC";
+            } else if (lockedHost != null) {
+                // 2) Connected over Wi-Fi: only this PC, even while it is away. Its address may change, its name doesn't.
+                name = lockedName;
+                if (reachable(lockedHost, 800)) {
+                    found = lockedHost;
+                    sleep(1200);
+                } else {
+                    String[] pc = hear(udp);
+                    if (pc != null && pc[1].equals(lockedName)) found = pc[0];
                 }
+            } else if (screen == Screen.ASKING && !USB.equals(shownHost) && reachable(shownHost, 800)) {
+                // 3) One question at a time
+                found = shownHost;
             } else {
-                sleep(1500);
+                // 4) Any PC that is free. PCs with a phone keep quiet.
+                String[] pc = hear(udp);
+                if (pc != null) {
+                    if (refused.contains(pc[0])) { misses = 0; continue; }
+                    found = pc[0];
+                    name = pc[1];
+                }
             }
 
-            // 3) Keep the current PC while it still answers, even if a beacon was missed
-            if (found == null && shownHost != null && reachable(shownHost, 800)) found = shownHost;
-
             if (found == null) {
-                if (shownHost != null && ++misses >= 3) showWaiting();
+                if (shownHost != null && ++misses >= 3) {
+                    misses = 0;
+                    refused.clear();
+                    if (lockedHost != null) showLost(); else showWaiting();
+                }
                 continue;
             }
             misses = 0;
@@ -264,38 +306,40 @@ public class MainActivity extends Activity {
             boolean changed = !found.equals(shownHost);
 
             if (screen == Screen.ASKING && !changed) {
-                // Waiting for Y/N on the PC
+                // Waiting for the answer on the PC
                 String r = get(found, "/pair/status?id=" + enc(rid()));
                 String st = field(r, "state");
                 if ("approved".equals(st)) {
                     prefs.edit().putString("token", field(r, "token")).apply();
-                    showDash(found);
+                    showDash(found, name);
                 } else if ("denied".equals(st)) {
-                    showMessage(found, pcName, false);
+                    lockedHost = null;
+                    if ("busy".equals(field(r, "why"))) {
+                        showWaiting();   // it took another phone: look for a free PC
+                    } else {
+                        refused.add(found);
+                        showMessage(found, name, false);
+                    }
                 } else if ("unknown".equals(st)) {
-                    ask(found, pcName);  // PC restarted or the request expired: ask again
+                    ask(found, name);  // PC restarted or the request expired: ask again
                 }
                 sleep(700);
                 continue;
             }
-            if (screen == Screen.DENIED && !changed) {
-                if (askAgain) { askAgain = false; ask(found, pcName); }
-                continue;
-            }
             // Check our token when the PC changes, when waiting, and every ~10 s on the dashboard.
-            if (changed || screen == Screen.WAITING || (screen == Screen.DASH && ticks % 8 == 0)) {
+            if (changed || screen != Screen.DASH || ticks % 8 == 0) {
                 int r = status(get(found, "/hello?k=" + enc(token())));
                 if (r == 200) {
-                    if (changed || screen != Screen.DASH) showDash(found);
+                    if (changed || screen != Screen.DASH) showDash(found, name);
                 } else if (r == 403) {
-                    ask(found, pcName);
+                    ask(found, name);
                 }
             }
         }
         if (udp != null) udp.close();
     }
 
-    /** Send a pairing request; the PC window then asks "Allow? (Y/N)". */
+    /** Send a pairing request; the PC window then asks which phone to allow. */
     private void ask(String host, String pcName) {
         get(host, "/pair/request?id=" + enc(rid()) + "&name=" + enc(phoneName()));
         showMessage(host, pcName, true);
@@ -307,8 +351,23 @@ public class MainActivity extends Activity {
         runOnUiThread(new Runnable() { public void run() { web.loadUrl(WAITING); } });
     }
 
-    private void showDash(String host) {
+    /** Our PC went away. Keep waiting for it, or let the person choose another one. */
+    private void showLost() {
+        shownHost = null;
+        screen = Screen.WAITING;
+        showPage(asset("lost.html").replace("{{NAME}}", esc(lockedName)));
+    }
+
+    private void showPage(final String html) {
+        runOnUiThread(new Runnable() {
+            public void run() { web.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "UTF-8", null); }
+        });
+    }
+
+    private void showDash(String host, String pcName) {
         shownHost = host;
+        shownName = pcName;
+        if (!host.equals(USB)) { lockedHost = host; lockedName = pcName; }
         screen = Screen.DASH;
         final String url = "http://" + host + "/?k=" + enc(token());
         runOnUiThread(new Runnable() { public void run() { web.loadUrl(url); } });
@@ -316,14 +375,12 @@ public class MainActivity extends Activity {
 
     private void showMessage(String host, String pcName, boolean waiting) {
         shownHost = host;
+        shownName = pcName;
         screen = waiting ? Screen.ASKING : Screen.DENIED;
-        final String html = asset("approve.html")
+        showPage(asset("approve.html")
                 .replace("{{NAME}}", esc(pcName))
                 .replace("{{WAITING}}", waiting ? "block" : "none")
-                .replace("{{DENIED}}", waiting ? "none" : "block");
-        runOnUiThread(new Runnable() {
-            public void run() { web.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "UTF-8", null); }
-        });
+                .replace("{{DENIED}}", waiting ? "none" : "block"));
     }
 
     private String asset(String name) {

@@ -33,7 +33,7 @@ No cloud. No account. No ads. A **tiny Android app** plus one Python script on y
   - 🎧 He also dances to whatever is playing on the PC, sweats when it runs hot, changes hats through the day, and throws a party (with an optional beep) when a job is done.
 - 🔍 **Finds your PC automatically** on Wi-Fi. No IP addresses to type.
 - 🔌 Works over **USB cable** too (no Wi-Fi needed)
-- 🔒 **Private**: stats never leave your network. New phones need your OK on the PC (press **Y**), like pairing a Bluetooth device.
+- 🔒 **Private**: stats never leave your network. Every time it starts, the PC asks which phone to allow. Nothing is saved.
 - 🪶 **Runs on old phones**: Android 8.0+, tested on a 2018 Oppo A5
 
 ---
@@ -62,18 +62,21 @@ Download **`PC-Monitor.apk`** from **[Releases](https://github.com/ManasTarare/P
 - Android will ask you to allow installing from your browser or file manager. Tap **Settings → Allow**.
 - If **Play Protect** warns about an unknown app, tap **More details → Install anyway**. That's normal for apps outside the Play Store, and the full source code is right here.
 
-### 3. Pair (one time)
+### 3. Allow your phone
 
 Connect the phone to the **same Wi-Fi** as your PC and open **PC Monitor**. The PC window asks:
 
 ```
-Phone "OPPO CPH1809" wants to connect.
+A phone wants to connect:
+  1  OPPO CPH1809  (192.168.1.20)
 Allow it?  Type Y and press Enter (or N to refuse)
 ```
 
-Press **Y** + **Enter**. Done! 🎉 The phone is remembered, with no codes or passwords.
+Press **Y** + **Enter**. Done! 🎉 No codes or passwords. If several phones are waiting, type the **number** of the one you want.
 
-From now on: start the PC side, open the app, and it connects by itself.
+Allowed phones are never saved: the PC asks again each time you start PC Monitor. (A phone on a USB cable connects without asking.)
+
+**Several PCs and phones on the same Wi-Fi?** It's one phone per PC. A connected phone stays with its PC and never asks another one, and a PC with a phone takes no new requests until that phone closes the app. To let several phones share one PC, run `python server.py --many-phones`.
 
 > 💡 **Tip:** the app keeps the screen on while it's open, so stand the phone sideways and keep it on a charger. It looks great as a desk gadget.
 
@@ -133,7 +136,8 @@ The APK appears as `pcmonitor/PC-Monitor.apk`.
 | App says *"Looking for your PC…"* forever | Same Wi-Fi? Newest phone app? Ran **Allow Wi-Fi (firewall).bat**? Run **Check connection.bat** on the PC: it says what is blocking the phone. Some guest / office networks block devices from seeing each other, so use USB mode. |
 | No *"Allow it?"* question on the PC | Click into the PC Monitor window, then reopen the app on the phone. |
 | Pressed **N** by mistake | Tap **Ask again** on the phone. |
-| Forget all paired phones | Delete `pcmonitor/paired-phones.json` and restart PC Monitor. |
+| Phone connects to the wrong PC | Press **N** on that PC, and the phone tries the next one. Already connected? Close PC Monitor on that PC, then tap **Use another PC** on the phone. |
+| Disconnect all phones | Close the PC Monitor window and start it again. It asks which phone to allow. |
 | GPU shows *Idle* | PC Monitor can't read your GPU. Update its driver, then restart PC Monitor. AMD and Intel show usage and memory, but no temperature. |
 | `Port 8765 is blocked…` | Windows (often Hyper-V, Docker or WSL) or another program is using that port. PC Monitor moves to 18765 or 28765 by itself. For Wi-Fi, install the newest phone app and run **Allow Wi-Fi (firewall).bat** once more. |
 | `PC Monitor is already running` | It's open in another window. Use that one, or close it first. |

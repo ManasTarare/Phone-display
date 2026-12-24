@@ -3,9 +3,11 @@
 Run:   python server.py               Wi-Fi + USB (default)
        python server.py --usb-only    only reachable through a USB cable (adb reverse)
        python server.py --name "Gaming PC"   name shown on the phone
+       python server.py --many-phones        let several phones connect at once (default: one)
 
-Pairing: the first time a phone opens the app, this window asks "Allow? (Y/N)".
-Press Y and that phone is remembered (paired-phones.json). Delete that file to forget all phones.
+Wi-Fi phones: every time PC Monitor starts, this window lists the phones that want to connect and
+you type the number of the one to allow. Nothing is saved: closing the window forgets them all.
+While a phone is connected, this PC stops announcing itself and other phones can't ask.
 """
 import ctypes
 import hmac
@@ -38,7 +40,6 @@ BEACON_PORT = 8766
 HERE = os.path.dirname(os.path.abspath(__file__))
 IS_WIN = os.name == "nt"
 NO_WINDOW = 0x08000000 if IS_WIN else 0
-PAIRED_FILE = os.path.join(HERE, "paired-phones.json")
 
 
 def arg(flag, default=None):
@@ -50,110 +51,152 @@ def arg(flag, default=None):
 
 
 NAME = arg("--name") or socket.gethostname()
+ONE_PHONE = "--many-phones" not in sys.argv
 
 
 # ---------------------------------------------------------------- pairing ----
 class Pairing:
-    """Phones ask to pair; the person at the PC presses Y or N. Approved phones get a long random token."""
+    """Phones ask to connect; the person at the PC picks which to allow. Allowed phones get a long random
+    token that lives only in memory, so every start of PC Monitor asks again."""
+    MAX_WAITING = 10  # don't let anyone flood the window
+    GONE = 20         # seconds without a sign of life before a waiting phone leaves the list
+    LEFT = 12         # seconds without a request before a connected phone counts as disconnected
 
     def __init__(self):
         self.lock = threading.Lock()
-        self.pending = {}   # request id -> {"name", "ip", "t", "state", "token"}
-        self.asking = None  # request id currently shown in the window
-        try:
-            with open(PAIRED_FILE) as f:
-                self.phones = json.load(f)  # token -> {"name", "since"}
-        except (OSError, ValueError):
-            self.phones = {}
-
-    def save(self):
-        with open(PAIRED_FILE, "w") as f:
-            json.dump(self.phones, f, indent=1)
+        self.pending = {}  # request id -> {"name", "ip", "t", "state", "token"}
+        self.phones = {}   # token -> request id of the allowed phone
+        self.numbers = {}  # request id -> number in the list. Never reused, so a late "2" can't allow another phone.
+        self.seen = {}     # request id (or "usb") -> when that connected phone last asked for something
 
     def is_paired(self, token):
         if not token:
             return False
         with self.lock:
-            return any(hmac.compare_digest(token, t) for t in self.phones)
+            rid = next((r for t, r in self.phones.items() if hmac.compare_digest(token.encode(), t.encode())), None)
+            if rid:
+                self.seen[rid] = time.time()
+            return rid is not None
+
+    def usb_seen(self):
+        with self.lock:
+            self.seen["usb"] = time.time()
+
+    def _busy(self, rid=None):
+        """Is a phone (other than this one) connected right now? Call with the lock held."""
+        now = time.time()
+        return ONE_PHONE and any(r != rid and now - t < self.LEFT for r, t in self.seen.items())
+
+    def busy(self):
+        with self.lock:
+            return self._busy()
+
+    def _waiting(self):
+        """[(number, request id, phone)] still waiting for an answer. Call with the lock held."""
+        now = time.time()
+        for k in [k for k, v in self.pending.items() if now - v["t"] > self.GONE]:
+            del self.pending[k]
+        for k, v in self.pending.items():
+            if v["state"] == "pending" and self._busy(k):  # taken by another phone: free to try another PC
+                v["state"], v["why"] = "denied", "busy"
+        return sorted((self.numbers[k], k, v) for k, v in self.pending.items() if v["state"] == "pending")
 
     def request(self, rid, name, ip):
-        now = time.time()
+        name = "".join(ch for ch in name if ch.isprintable()) or "Unknown phone"
         with self.lock:
-            for k in [k for k, v in self.pending.items() if now - v["t"] > 180]:
-                del self.pending[k]
-            if rid not in self.pending:
-                if len(self.pending) >= 3:
-                    return False  # don't let anyone flood the window
-                self.pending[rid] = {"name": name, "ip": ip, "t": now, "state": "pending", "token": None}
-        self.ask_next()
+            self._waiting()
+            if self._busy(rid):
+                return False
+            if rid in self.pending:
+                return True
+            if len(self.pending) >= self.MAX_WAITING:
+                return False
+            self.numbers.setdefault(rid, len(self.numbers) + 1)
+            self.pending[rid] = {"name": name, "ip": ip, "t": time.time(), "state": "pending", "token": None}
+        self.show(beep=True)
         return True
 
     def status(self, rid):
         with self.lock:
             p = self.pending.get(rid)
             if not p:
-                return {"state": "unknown"}
+                return {"state": "denied", "why": "busy"} if self._busy(rid) else {"state": "unknown"}
             p["t"] = time.time()  # phone is still waiting
-            if p["state"] == "approved":
-                del self.pending[rid]
-                return {"state": "approved", "token": p["token"]}
-            if p["state"] == "denied":
-                del self.pending[rid]
-                return {"state": "denied"}
-            return {"state": "pending"}
+            self._waiting()
+            if p["state"] == "pending":
+                return {"state": "pending"}
+            del self.pending[rid]
+            return {"state": "approved", "token": p["token"]} if p["state"] == "approved" \
+                else {"state": "denied", "why": p.get("why", "")}
 
-    def ask_next(self):
+    def show(self, beep=False):
+        """List the waiting phones in the window."""
         with self.lock:
-            if self.asking in self.pending and self.pending[self.asking]["state"] == "pending":
-                return
-            self.asking = next((k for k, v in self.pending.items() if v["state"] == "pending"), None)
-            if not self.asking:
-                return
-            p = self.pending[self.asking]
-        print("\a")
+            waiting = self._waiting()
+        if not waiting:
+            return
+        print("\a" if beep else "")
         print("  ==========================================")
-        print(f"  Phone \"{p['name']}\" ({p['ip']}) wants to connect.")
-        print("  Allow it?  Type Y and press Enter (or N to refuse)")
+        print("  Which phone do you want to allow?" if len(waiting) > 1 else "  A phone wants to connect:")
+        for n, _, p in waiting:
+            print(f"    {n}  {p['name']}  ({p['ip']})")
+        if len(waiting) > 1:
+            print("  Type its number and press Enter (N refuses all of them)")
+        else:
+            print("  Allow it?  Type Y and press Enter (or N to refuse)")
         print("  ==========================================")
         sys.stdout.flush()
 
-    def answer(self, yes):
+    def answer(self, line):
+        """What was typed: a number (or several), Y when only one phone waits, or N."""
+        words = line.replace(",", " ").lower().split()
+        if not words:
+            return
         with self.lock:
-            rid = self.asking
-            p = self.pending.get(rid) if rid else None
-            if not p or p["state"] != "pending":
-                return False
-            if yes:
-                token = secrets.token_urlsafe(24)
-                p["state"], p["token"] = "approved", token
-                self.phones[token] = {"name": p["name"], "since": time.strftime("%Y-%m-%d %H:%M")}
-                self.save()
+            waiting = self._waiting()
+            yes = words[0] not in ("n", "no")
+            if not waiting:
+                msg, chosen = "No phone is waiting to connect.", []
+            elif words in (["n"], ["no"]) or (words in (["y"], ["yes"]) and len(waiting) == 1):
+                msg, chosen = "", waiting
+            elif words in (["y"], ["yes"]):
+                msg, chosen = "More than one phone is waiting. Type the number of the one to allow.", []
             else:
-                p["state"] = "denied"
-            self.asking = None
-            name = p["name"]
-        print(f"  {'Allowed' if yes else 'Refused'}: {name}\n")
+                chosen = [w for w in waiting if str(w[0]) in words]
+                if len(chosen) != len(set(words)):
+                    msg, chosen = "That isn't in the list. Type a number from it, or N to refuse.", []
+                elif ONE_PHONE and len(chosen) > 1:
+                    msg, chosen = "Only one phone can connect at a time. Type one number.", []
+            for _, rid, p in chosen:
+                p["state"] = "approved" if yes else "denied"
+                if yes:
+                    p["token"] = secrets.token_urlsafe(24)
+                    self.phones = {t: r for t, r in self.phones.items() if r != rid and not ONE_PHONE}
+                    self.phones[p["token"]] = rid
+                    self.seen[rid] = time.time()  # taken from this moment
+        if chosen:
+            for _, _, p in chosen:
+                print(f"  {'Allowed' if yes else 'Refused'}: {p['name']} ({p['ip']})")
+            if yes and ONE_PHONE:
+                print("  Other phones can't connect to this PC until this one closes the app.")
+        else:
+            print("  " + msg)
         sys.stdout.flush()
-        self.ask_next()
-        return True
+        self.show()
 
 
 pairing = Pairing()
 
 
 def console():
-    """Reads Y / N typed in the PC Monitor window."""
+    """Reads the answers typed in the PC Monitor window."""
     while True:
         try:
-            line = input().strip().lower()
+            line = input()
         except (EOFError, KeyboardInterrupt):
             return
-        if line in ("y", "yes"):
-            if not pairing.answer(True):
-                print("  No phone is waiting to connect.")
-        elif line in ("n", "no"):
-            if not pairing.answer(False):
-                print("  No phone is waiting to connect.")
+        pairing.answer(line)
+
 
 state = {"ready": False}
 lock = threading.Lock()
@@ -851,6 +894,8 @@ class Handler(BaseHTTPRequestHandler):
     def allowed(self):
         """USB (localhost) is always allowed; Wi-Fi phones need a token you approved."""
         if self.client_address[0] in ("127.0.0.1", "::1"):
+            if "Android" in self.headers.get("User-Agent", ""):  # a phone on the cable, not a browser on this PC
+                pairing.usb_seen()
             return True
         return pairing.is_paired(self.q("k"))
 
@@ -876,7 +921,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, pairing.status(rid) if RID_OK.match(rid) else {"state": "unknown"})
             return
         if not self.allowed():
-            self._send(403, b"This phone is not paired.", "text/plain")
+            self._send(403, b"This phone is not allowed.", "text/plain")
             return
         if path == "/api":
             with lock:
@@ -903,7 +948,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(403, {"ok": False, "msg": "Forbidden"})
             return
         if not self.allowed():
-            self._json(403, {"ok": False, "msg": "This phone is not paired."})
+            self._json(403, {"ok": False, "msg": "This phone is not allowed."})
             return
         try:
             n = min(int(self.headers.get("Content-Length") or 0), 10000)
@@ -967,7 +1012,7 @@ def beacon():
         if tick % 10 == 0:  # Wi-Fi may connect or change later
             routes = beacon_routes()
         tick += 1
-        for ip, broadcast in routes:
+        for ip, broadcast in ([] if pairing.busy() else routes):  # quiet while a phone is connected
             try:
                 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
                     s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
@@ -1043,8 +1088,9 @@ if __name__ == "__main__":
     print("  ------------------------------------------")
     if wifi:
         print(f"  PC address:    {lan_ip()}:{PORT}")
-        n = len(pairing.phones)
-        print(f"  Paired phones: {n}" + ("" if n else "  (open the app on your phone; it will ask here)"))
+        print("  Open the app on your phone. This window asks which phone to allow, every time.")
+        if ONE_PHONE:
+            print("  One phone at a time. (For several, start with --many-phones)")
     else:
         print("  USB-only mode: plug in the phone, then open the app.")
     if PORT != PORTS[0]:
@@ -1057,7 +1103,7 @@ if __name__ == "__main__":
     sys.stdout.flush()
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        console()  # Y / N answers to pairing requests
+        console()  # answers to "which phone?"
         while True:  # input closed (e.g. run in background): keep serving
             time.sleep(3600)
     except KeyboardInterrupt:
