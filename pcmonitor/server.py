@@ -24,6 +24,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from datetime import datetime
 from urllib.parse import parse_qs, urlsplit
 
 try:
@@ -696,6 +697,33 @@ class ClaudeUsage:
                 "updated": (cache.get("fetchedAtMs") or 0) / 1000 or None}
 
 
+class OpenWindows:
+    """Which programs have a window on screen or minimized? (Closed to the tray doesn't count.)"""
+
+    def __init__(self):
+        self.known = {}  # pid -> program name
+
+    def names(self):
+        if not IS_WIN:
+            return set()
+        user32, pids = ctypes.windll.user32, set()
+
+        def each(hwnd, _):
+            if user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd):
+                pid = ctypes.c_ulong()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                pids.add(pid.value)
+            return True
+        user32.EnumWindows(ENUM_WINDOWS(each), 0)
+        self.known = {p: n for p, n in self.known.items() if p in pids}
+        for p in pids - set(self.known):
+            try:
+                self.known[p] = psutil.Process(p).name().lower()
+            except psutil.Error:
+                pass
+        return set(self.known.values())
+
+
 class ClaudeActivity:
     """What Claude is doing on this PC: "work", "wait" (needs your answer), "play" (open, idle) or "nap" (closed).
 
@@ -704,9 +732,6 @@ class ClaudeActivity:
     """
 
     FOLDER = os.path.join(os.path.expanduser("~"), ".claude", "sessions")
-
-    def __init__(self):
-        self.names = {}  # pid -> program name, for open windows
 
     def sessions(self):
         """[(status, started by)] of sessions whose program is still running."""
@@ -728,27 +753,6 @@ class ClaudeActivity:
                 continue  # closed, or being rewritten right now
         return found
 
-    def window_open(self):
-        """Is the Claude desktop app on screen or minimized? (Closed to the tray doesn't count.)"""
-        if not IS_WIN:
-            return False
-        user32, pids = ctypes.windll.user32, set()
-
-        def each(hwnd, _):
-            if user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd):
-                pid = ctypes.c_ulong()
-                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-                pids.add(pid.value)
-            return True
-        user32.EnumWindows(ENUM_WINDOWS(each), 0)
-        self.names = {p: n for p, n in self.names.items() if p in pids}
-        for p in pids - set(self.names):
-            try:
-                self.names[p] = psutil.Process(p).name().lower()
-            except psutil.Error:
-                pass
-        return "claude.exe" in self.names.values()
-
     def get(self):
         """(what he is doing, how many sessions are working, how many wait for you)"""
         try:
@@ -760,7 +764,7 @@ class ClaudeActivity:
             elif busy:
                 now = "work"
             # The desktop app keeps idle sessions in the background, so there its window decides.
-            elif any(by != "claude-desktop" for _, by in sessions) or self.window_open():
+            elif any(by != "claude-desktop" for _, by in sessions) or "claude.exe" in open_windows.names():
                 now = "play"
             else:
                 now = "nap"
@@ -770,8 +774,170 @@ class ClaudeActivity:
 
 
 ENUM_WINDOWS = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p) if IS_WIN else None
+open_windows = OpenWindows()
 claude = ClaudeUsage()
 claude_activity = ClaudeActivity()
+
+
+# -------------------------------------------------------- ChatGPT Codex ----
+class Codex:
+    """Codex (ChatGPT app, terminal, VS Code) writes one log per session in ~/.codex/sessions.
+
+    Only its "limits" and "task started / finished" lines are opened. Chat lines are skipped unread, and the
+    login file is never touched. Codex itself is never started, so the numbers are from its last use on this PC.
+    """
+    HOME = os.environ.get("CODEX_HOME") or os.path.join(os.path.expanduser("~"), ".codex")
+    WANTED = re.compile(rb'"type":\s*"event_msg",\s*"payload":\s*\{\s*"type":\s*'
+                        rb'"(token_count|task_started|turn_started|task_complete|turn_complete|turn_aborted)"')
+    TAIL = 2_000_000  # bytes to read from the end of a log seen for the first time
+    QUIET = 600       # a task without any news for this long counts as stopped
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.logs = {}      # path -> {"pos": bytes read, "task": running?, "news": last change}
+        self.limits = None  # (time, rate limits) of the newest report
+        self.looked = -99.0
+        self.app = self.cli = self.helper = False
+
+    @property
+    def available(self):
+        return os.path.isdir(self.HOME)  # made when Codex is first opened, before any task
+
+    def _read(self, path, news):
+        log = self.logs.setdefault(path, {"pos": None, "task": None, "news": 0})
+        size = os.path.getsize(path)
+        if log["pos"] is None or size < log["pos"]:
+            log["pos"] = max(0, size - self.TAIL)
+        with open(path, "rb") as f:
+            f.seek(log["pos"])
+            data = f.read(self.TAIL * 4)
+        end = data.rfind(b"\n") + 1  # the last line may still be being written
+        log["pos"] += end
+        log["news"] = news
+        for line in data[:end].splitlines():
+            m = self.WANTED.search(line[:300])
+            if not m:
+                continue
+            kind = m.group(1).decode()
+            if kind != "token_count":
+                log["task"] = kind.endswith("started")
+                continue
+            try:
+                d = json.loads(line)
+                rl = d["payload"].get("rate_limits")
+                if rl and rl.get("limit_id") in (None, "codex") and (rl.get("primary") or rl.get("secondary")):
+                    t = datetime.fromisoformat(d["timestamp"].replace("Z", "+00:00")).timestamp()
+                    if not self.limits or t >= self.limits[0]:
+                        self.limits = (t, rl)
+            except (ValueError, KeyError, TypeError, AttributeError):
+                pass
+
+    def _look(self):
+        """New lines in the logs, and which Codex programs are running. Every 3 seconds is enough."""
+        if time.monotonic() - self.looked < 3:
+            return
+        self.looked = time.monotonic()
+        found = []
+        for folder, _, names in os.walk(os.path.join(self.HOME, "sessions")):
+            for n in names:
+                if n.endswith(".jsonl"):
+                    path = os.path.join(folder, n)
+                    try:
+                        found.append((os.path.getmtime(path), path))
+                    except OSError:
+                        pass
+        found.sort(reverse=True)
+        self.logs = {p: v for p, v in self.logs.items() if any(p == q for _, q in found[:50])}
+        for i, (mtime, path) in enumerate(found[:50]):
+            fresh = time.time() - mtime < self.QUIET or path in self.logs
+            if not fresh and (self.limits or i >= 10):
+                break
+            try:
+                log = self.logs.get(path)
+                if not log or os.path.getsize(path) != log["pos"]:
+                    self._read(path, time.time() if log else mtime)
+            except OSError:
+                pass
+        app = cli = helper = False
+        for p in psutil.process_iter(["name"]):
+            name = (p.info["name"] or "").lower()
+            if name in ("codex.exe", "codex"):
+                try:
+                    if "app-server" not in p.cmdline():
+                        cli = cli or name == "codex" or bool(p.parent() and p.parent().name().lower() not in
+                                                             ("chatgpt.exe", "codex.exe"))
+                    else:
+                        helper = True  # the engine inside the app or VS Code; it runs even when unused
+                except psutil.Error:
+                    pass
+            elif name == "chatgpt.exe":
+                app = True
+        self.app, self.cli, self.helper = app, cli, helper
+
+    def activity(self):
+        """(what it is doing: "work", "play" or "nap", how many tasks are running)"""
+        try:
+            with self.lock:
+                self._look()
+                now = time.time()
+                running = self.app or self.cli or self.helper
+                fresh = [v for v in self.logs.values() if now - v["news"] < self.QUIET] if running else []
+                # Never saw a start or finish in a long log: news in the last minute means it is working.
+                busy = sum(1 for v in fresh if v["task"] or (v["task"] is None and now - v["news"] < 60))
+                if busy:
+                    return "work", busy
+                if self.cli or fresh or open_windows.names() & {"chatgpt.exe", "codex.exe"}:
+                    return "play", 0
+                return "nap", 0
+        except Exception:
+            return None, 0
+
+    def get(self):
+        if not self.available:
+            return {"available": False}
+        with self.lock:
+            when, rl = self.limits or (None, {})
+        limits = []
+        for w in (rl.get("primary"), rl.get("secondary")):
+            if w and w.get("used_percent") is not None:
+                at = w.get("resets_at") or (when + w["resets_in_seconds"] if w.get("resets_in_seconds") else None)
+                limits.append({"minutes": w.get("window_minutes") or 0, "used": w["used_percent"],
+                               "resets_at": at and at * 1000})
+        limits.sort(key=lambda x: x["minutes"])
+        return {"available": True, "plan": str(rl.get("plan_type") or "").replace("_", " ").title(),
+                "limits": limits, "updated": when}
+
+
+class WhichAI:
+    """The sidebar has room for one: show the AI that is open. If both are open, the one that is working."""
+
+    def __init__(self):
+        self.shown, self.other_since = None, None
+
+    def pick(self, claude_now, codex_now):
+        """States are "wait", "work", "play", "nap", or None when that AI isn't on this PC."""
+        have = {k: v for k, v in (("claude", claude_now), ("codex", codex_now)) if v}
+        if len(have) < 2:
+            self.shown = next(iter(have), None)
+            return self.shown
+        if self.shown not in have:
+            self.shown = "codex" if claude_now == "nap" and codex_now != "nap" else "claude"
+        other = "codex" if self.shown == "claude" else "claude"
+
+        def rank(state):
+            return {"nap": 0, "play": 1}.get(state, 2)
+        if rank(have[other]) <= rank(have[self.shown]):
+            self.other_since = None
+            return self.shown
+        # Give the current one a moment to finish its party, unless it was closed.
+        self.other_since = self.other_since or time.monotonic()
+        if have[self.shown] == "nap" or time.monotonic() - self.other_since > 10:
+            self.shown, self.other_since = other, None
+        return self.shown
+
+
+codex = Codex()
+which_ai = WhichAI()
 
 ERROR_LOG = os.path.join(HERE, "error.log")
 
@@ -826,6 +992,7 @@ def _sampler():
             gpu = nvidia() or main_gpu
             apps, nproc = top_apps(procs_cache, n_cpu)
         doing, busy, waiting = claude_activity.get() if claude.available else (None, 0, 0)
+        cx_doing, cx_busy = codex.activity() if codex.available else (None, 0)
         volume = audio.get() if audio else None
         drives = []
         for part in psutil.disk_partitions(all=False):
@@ -866,6 +1033,10 @@ def _sampler():
             "claude_now": doing,
             "claude_busy": busy,
             "claude_wait": waiting,
+            "codex_now": cx_doing,
+            "codex_busy": cx_busy,
+            "ai": which_ai.pick(doing or ("nap" if claude.available else None),
+                                cx_doing or ("nap" if codex.available else None)),
         }
         with lock:
             state.clear()
@@ -931,6 +1102,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, load_alerts())
         elif path == "/claude":
             self._json(200, claude.get())
+        elif path == "/codex":
+            self._json(200, codex.get())
         elif path in ("/", "/index.html"):
             with open(os.path.join(HERE, "index.html"), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
@@ -1037,11 +1210,17 @@ def is_pc_monitor(port):
         c.close()
 
 
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):  # a phone that just left is not an error
+            super().handle_error(request, client_address)
+
+
 def open_server(host):
     """Start on the first port that works."""
     for port in PORTS:
         try:
-            return ThreadingHTTPServer((host, port), Handler)
+            return Server((host, port), Handler)
         except OSError:
             if is_pc_monitor(port):
                 sys.exit("PC Monitor is already running in another window.")

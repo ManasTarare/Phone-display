@@ -5,6 +5,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -56,6 +60,7 @@ public class MainActivity extends Activity {
     private volatile boolean otherPc;      // "Another PC" tapped
     private Thread finder;
     private WifiManager.MulticastLock wifiLock;
+    private ConnectivityManager.NetworkCallback wifiOnly;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -131,6 +136,7 @@ public class MainActivity extends Activity {
             wifiLock.setReferenceCounted(false);
             wifiLock.acquire();
         }
+        useWifi();
         running = true;
         finder = new Thread(new Runnable() {
             public void run() { findLoop(); }
@@ -144,6 +150,7 @@ public class MainActivity extends Activity {
         if (finder != null) finder.interrupt();
         if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
         super.onPause();
+        leaveWifi();
     }
 
     @Override
@@ -244,7 +251,7 @@ public class MainActivity extends Activity {
 
     private void findLoop() {
         DatagramSocket udp = null;
-        int misses = 0, ticks = 0;
+        int misses = 0, usbMisses = 0, ticks = 0;
         try {
             udp = new DatagramSocket(null);
             udp.setReuseAddress(true);
@@ -266,10 +273,15 @@ public class MainActivity extends Activity {
             }
             String found = null, name = shownName;
 
-            if (reachable(USB, 300)) {
+            if (reachable(USB, 800)) {
                 // 1) USB cable (adb reverse): works without Wi-Fi and needs no approval
                 found = USB;
                 name = "your PC";
+                usbMisses = 0;
+                if (USB.equals(shownHost)) sleep(1200);
+            } else if (USB.equals(shownHost) && ++usbMisses < 4) {
+                sleep(700);   // one missed check isn't an unplugged cable: don't jump to a Wi-Fi PC
+                continue;
             } else if (lockedHost != null) {
                 // 2) Connected over Wi-Fi: only this PC, even while it is away. Its address may change, its name doesn't.
                 name = lockedName;
@@ -337,6 +349,31 @@ public class MainActivity extends Activity {
             }
         }
         if (udp != null) udp.close();
+    }
+
+    /** The PC is on the Wi-Fi. Android may send everything over mobile data instead (a Wi-Fi with slow or no internet),
+     *  and then the PC can't be reached. So this app always uses the Wi-Fi. The USB link keeps working. */
+    private void useWifi() {
+        final ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null || wifiOnly != null) return;
+        wifiOnly = new ConnectivityManager.NetworkCallback() {
+            private Network now;
+            @Override public void onAvailable(Network n) { now = n; cm.bindProcessToNetwork(n); }
+            @Override public void onLost(Network n) { if (n.equals(now)) { now = null; cm.bindProcessToNetwork(null); } }
+        };
+        try {
+            cm.registerNetworkCallback(new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), wifiOnly);
+        } catch (RuntimeException e) { wifiOnly = null; }
+    }
+
+    private void leaveWifi() {
+        if (wifiOnly == null) return;
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        try { cm.unregisterNetworkCallback(wifiOnly); } catch (RuntimeException ignored) { }
+        cm.bindProcessToNetwork(null);
+        wifiOnly = null;
     }
 
     /** Send a pairing request; the PC window then asks which phone to allow. */

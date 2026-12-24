@@ -137,6 +137,19 @@
   #clPlan { font-size: 11px; color: #e08a6b; background: #2e1d17; border-radius: 10px; padding: 3px 10px; margin-top: 7px; }
   #clAge { font-size: 11px; color: #7d8b97; text-align: right; padding: 0 4px 2px; }
 
+  /* Codex uses the same tab in its own colours: <html data-ai="codex"> */
+  .cx { display: none; }
+  [data-ai="codex"] .cx { display: inline; } [data-ai="codex"] .cl { display: none; }
+  [data-ai="codex"] #tabClaude.on { background: #1b2150; color: #a3adff; }
+  [data-ai="codex"] #vClaude .bar i { background: #5566ff; }
+  #bot .cx { shape-rendering: auto; }
+  #bot.f-hat .ant, #bot.work .ant, #bot .down, #bot.sleep .up { display: none; }
+  #bot.sleep .down { display: inline; }
+  #bot.work .love, #bot.sleep .love, #bot.party .love, #bot.ball .love, #bot.hot .love, #bot.dance .love, #bot.wait .love { display: none; }
+  [data-ai="codex"] #clSay { color: #a3adff; }
+  [data-ai="codex"] #clPlan { background: #1b2150; color: #a3adff; }
+  #bot .hand { fill: #c2623f; }
+
   /* claude tab: the pixel bot */
   #bot { width: 250px; max-width: 100%; height: auto; }
   #bot .px { fill: #d97757; }
@@ -250,6 +263,8 @@
   #bot.party .cf { -webkit-animation: pxFall 1.9s linear infinite; animation: pxFall 1.9s linear infinite; }
   #bot.party #botAll { -webkit-animation: pxHop .5s ease-out infinite; animation: pxHop .5s ease-out infinite; }
   #bot.party #armL, #bot.party #armR { -webkit-animation: pxCall .25s steps(2) infinite alternate; animation: pxCall .25s steps(2) infinite alternate; }
+  /* the pixel bot moves in jerks; the robot moves smoothly */
+  [data-ai="codex"] #bot #botAll, [data-ai="codex"] #bot #armL, [data-ai="codex"] #bot #armR, [data-ai="codex"] #bot .legA, [data-ai="codex"] #bot .legB, [data-ai="codex"] #bot .look, [data-ai="codex"] #bot .tail, [data-ai="codex"] #bot .pen, [data-ai="codex"] #bot .flap, [data-ai="codex"] #bot .bud2, [data-ai="codex"] #bot .sip { -webkit-animation-timing-function: ease-in-out !important; animation-timing-function: ease-in-out !important; }
   @-webkit-keyframes pxArmL { from { -webkit-transform: translate(-1.2px, 2px); } to { -webkit-transform: translate(-1.2px, -2.4px); } }
   @keyframes pxArmL { from { transform: translate(-1.2px, 2px); } to { transform: translate(-1.2px, -2.4px); } }
   @-webkit-keyframes pxArmR { from { -webkit-transform: translate(1.2px, 2px); } to { -webkit-transform: translate(1.2px, -2.4px); } }
@@ -390,7 +405,7 @@
   <div class="tab on" data-v="grid"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Monitor</div>
   <div class="tab" data-v="vControls"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>Controls</div>
   <div class="tab soon" data-v="deck"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Deck</div>
-  <div class="tab" data-v="vClaude" id="tabClaude"><svg viewBox="0 0 16 12"><path fill-rule="evenodd" d="M3 1h10v3h2v2h-2v2h-1v2h-1V8h-1v2H9V8H7v2H6V8H5v2H4V8H3V6H1V4h2zM5 3v2h1V3zM10 3v2h1V3z"/></svg>Claude</div>
+  <div class="tab" data-v="vClaude" id="tabClaude"><svg class="cl" viewBox="0 0 16 12"><path fill-rule="evenodd" d="M3 1h10v3h2v2h-2v2h-1v2h-1V8h-1v2H9V8H7v2H6V8H5v2H4V8H3V6H1V4h2zM5 3v2h1V3zM10 3v2h1V3z"/></svg><svg class="cx" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg><span id="aiName">Claude</span></div>
   <div class="tab" data-v="vCrew" id="tabCrew"><svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="2"/><path d="M9 11v2M15 11v2M12 7V3M2 12h3M19 12h3M9 18v3M15 18v3"/></svg>Crew</div>
   <div class="sp"></div>
   <div class="tab" data-v="vAlerts"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>Alerts<i class="badge" id="badge"></i></div>
@@ -479,58 +494,60 @@
 <div id="vClaude" class="view">
   <div class="card" id="clBot">
     <svg id="bot" viewBox="-4 -4 24 16.5" shape-rendering="crispEdges">
+      <defs id="rxDefs"></defs>
       <g id="botGo">
-        <rect x="3" y="11" width="10" height=".6" fill="#0b0f14"/>
+        <rect class="cl" x="3" y="11" width="10" height=".6" fill="#0b0f14"/><g class="cx" data-r="shade"></g>
         <g id="botAll">
-          <rect class="px" x="3" y="1" width="10" height="7"/>
-          <g class="legA"><rect class="px" x="4" y="7.9" width="1" height="2.1"/><rect class="px" x="9" y="7.9" width="1" height="2.1"/></g>
-          <g class="legB"><rect class="px" x="6" y="7.9" width="1" height="2.1"/><rect class="px" x="11" y="7.9" width="1" height="2.1"/></g>
-          <g id="armL"><rect class="px" x="1" y="4" width="3.4" height="2"/></g>
-          <g id="armR"><rect class="px" x="11.6" y="4" width="3.4" height="2"/></g>
-          <g class="look">
-            <g class="open"><rect class="eye" x="5" y="3" width="1" height="2"/><rect class="eye" x="10" y="3" width="1" height="2"/></g>
-            <g class="shut"><rect class="eye" x="4.6" y="4.2" width="1.8" height=".6"/><rect class="eye" x="9.6" y="4.2" width="1.8" height=".6"/></g>
+          <rect class="px cl" x="3" y="1" width="10" height="7"/>
+          <g class="legA"><g class="cl"><rect class="px" x="4" y="7.9" width="1" height="2.1"/><rect class="px" x="9" y="7.9" width="1" height="2.1"/></g><g class="cx" data-r="legL"></g></g>
+          <g class="legB"><g class="cl"><rect class="px" x="6" y="7.9" width="1" height="2.1"/><rect class="px" x="11" y="7.9" width="1" height="2.1"/></g><g class="cx" data-r="legR"></g></g>
+          <g class="cx" data-r="torso head love"></g>
+          <g id="armL"><g class="cl"><rect class="px" x="1" y="4" width="3.4" height="2"/></g><g class="cx" data-r="armU armD"></g></g>
+          <g id="armR"><g class="cl"><rect class="px" x="11.6" y="4" width="3.4" height="2"/></g><g class="cx" data-r="armR"></g></g>
+          <g class="look"><g class="cx" data-r="face"></g>
+            <g class="open"><g class="cl"><rect class="eye" x="5" y="3" width="1" height="2"/><rect class="eye" x="10" y="3" width="1" height="2"/></g><g class="cx" data-r="open"></g></g>
+            <g class="shut"><g class="cl"><rect class="eye" x="4.6" y="4.2" width="1.8" height=".6"/><rect class="eye" x="9.6" y="4.2" width="1.8" height=".6"/></g><g class="cx" data-r="shut"></g></g>
           </g>
-          <g class="o-bobble"><rect x="4.4" y="-1.9" width="7.4" height="1.3" class="hatc"/><rect x="3" y="-0.8" width="10" height="1.4" class="hatc"/><rect x="6.6" y="-2.9" width="5.6" height="1.1" class="hatc"/><rect x="11.6" y="-2.3" width="2.4" height="1" class="hatc"/><rect x="13.2" y="-1.6" width="1.1" height="2.2" class="hatd"/><rect x="13" y="0.4" width="1.6" height="1.4" fill="#f4f7fa"/><rect x="2.6" y="0.3" width="10.8" height="1.1" fill="#f4f7fa"/></g>
-          <g class="o-cap"><rect x="7.4" y="-2.3" width="1.2" height="0.5" fill="#1d4fae"/><rect x="4.4" y="-1.9" width="7.2" height="1" fill="#3b82f6"/><rect x="3" y="-1" width="10" height="1.8" fill="#3b82f6"/><rect x="3" y="0.4" width="10" height="0.5" fill="#1d4fae"/><rect x="9" y="0.5" width="6.6" height="0.8" fill="#2563c9"/><rect x="7" y="-1.2" width="2" height="1.4" fill="#f4f7fa"/></g>
-          <g class="o-bday"><rect x="7.4" y="-3.8" width="1.2" height="0.9" fill="#ffd34d"/><rect x="7" y="-3" width="2" height="1" fill="#ff5fa2"/><rect x="6.2" y="-2.1" width="3.6" height="1" fill="#4ad0ff"/><rect x="5.4" y="-1.2" width="5.2" height="1.1" fill="#ff5fa2"/><rect x="4.8" y="-0.2" width="6.4" height="1.2" fill="#4ad0ff"/></g>
+          <g class="o-bobble"><g class="cl"><rect x="4.4" y="-1.9" width="7.4" height="1.3" class="hatc"/><rect x="3" y="-0.8" width="10" height="1.4" class="hatc"/><rect x="6.6" y="-2.9" width="5.6" height="1.1" class="hatc"/><rect x="11.6" y="-2.3" width="2.4" height="1" class="hatc"/><rect x="13.2" y="-1.6" width="1.1" height="2.2" class="hatd"/><rect x="13" y="0.4" width="1.6" height="1.4" fill="#f4f7fa"/><rect x="2.6" y="0.3" width="10.8" height="1.1" fill="#f4f7fa"/></g><g class="cx" data-r="hat"></g></g>
+          <g class="o-cap"><g class="cl"><rect x="7.4" y="-2.3" width="1.2" height="0.5" fill="#1d4fae"/><rect x="4.4" y="-1.9" width="7.2" height="1" fill="#3b82f6"/><rect x="3" y="-1" width="10" height="1.8" fill="#3b82f6"/><rect x="3" y="0.4" width="10" height="0.5" fill="#1d4fae"/><rect x="9" y="0.5" width="6.6" height="0.8" fill="#2563c9"/><rect x="7" y="-1.2" width="2" height="1.4" fill="#f4f7fa"/></g><g class="cx" data-r="cap"></g></g>
+          <g class="o-bday"><g class="cl"><rect x="7.4" y="-3.8" width="1.2" height="0.9" fill="#ffd34d"/><rect x="7" y="-3" width="2" height="1" fill="#ff5fa2"/><rect x="6.2" y="-2.1" width="3.6" height="1" fill="#4ad0ff"/><rect x="5.4" y="-1.2" width="5.2" height="1.1" fill="#ff5fa2"/><rect x="4.8" y="-0.2" width="6.4" height="1.2" fill="#4ad0ff"/></g><g class="cx" data-r="bday"></g></g>
           <g class="s-work"><!-- towel around the head -->
-            <g class="tail"><rect x="13" y="1.6" width="1" height="2.2" fill="#dfe7ee"/><rect x="14" y="1.9" width="1" height="1.5" fill="#c3ced8"/></g>
+            <g class="tail"><g class="cl"><rect x="13" y="1.6" width="1" height="2.2" fill="#dfe7ee"/><rect x="14" y="1.9" width="1" height="1.5" fill="#c3ced8"/></g><g class="cx" data-r="tail"></g></g><g class="cx" data-r="towel"></g><g class="cl">
             <rect x="2.7" y=".6" width="10.6" height="1.6" fill="#f4f7fa"/><rect x="2.7" y="1.2" width="10.6" height=".4" fill="#4a90e2"/>
             <rect x="12.8" y=".3" width="1.3" height="1.7" fill="#dfe7ee"/>
-          </g>
-          <g class="o-phones"><g class="hpband"><rect x="2.6" y="-0.5" width="10.8" height="0.9" fill="#566474"/><rect x="1.9" y="0" width="1" height="2.6" fill="#566474"/><rect x="13.1" y="0" width="1" height="2.6" fill="#566474"/></g><rect x="1.3" y="2.1" width="1.8" height="3" fill="#39d0c0"/><rect x="1.9" y="2.1" width="1.2" height="3" fill="#20262e"/><rect x="12.9" y="2.1" width="1.2" height="3" fill="#20262e"/><rect x="13.6" y="2.1" width="1.1" height="3" fill="#39d0c0"/></g>
-          <g class="o-sweat"><g class="dr1"><rect x="3.8" y="1.6" width="0.7" height="1.2" fill="#7cc8ff"/></g><g class="dr2"><rect x="11.6" y="1.2" width="0.7" height="1.2" fill="#7cc8ff"/></g><g class="dr3"><rect x="8.4" y="1.4" width="0.6" height="1" fill="#7cc8ff"/></g></g>
-          <g class="s-hot"><g class="flap"><rect x="-1.9" y="1.2" width="3.2" height="2.8" fill="#ff8fa3"/><rect x="-1.5" y="0.8" width="2.4" height="3.6" fill="#ff8fa3"/><rect x="-0.6" y="1.2" width="0.5" height="2.8" fill="#f4f7fa"/><rect x="-0.7" y="4.2" width="0.8" height="1.8" fill="#8a5a3c"/></g></g>
-          <g class="s-coffee"><g class="sip"><rect x="13.8" y="3.4" width="2.2" height="2.4" fill="#f4f7fa"/><rect x="13.8" y="3.4" width="2.2" height="0.5" fill="#6b4229"/><rect x="16" y="3.9" width="0.7" height="0.4" fill="#f4f7fa"/><rect x="16.4" y="3.9" width="0.4" height="1.3" fill="#f4f7fa"/><rect x="16" y="4.9" width="0.7" height="0.4" fill="#f4f7fa"/><g class="steam"><rect x="14.2" y="2.2" width="0.4" height="0.8" fill="#8d9aa6"/><rect x="15.2" y="1.6" width="0.4" height="0.8" fill="#8d9aa6"/></g><rect x="12.6" y="4.4" width="1.6" height="1.7" fill="#c2623f"/></g></g>
+          </g></g>
+          <g class="o-phones"><g class="cl"><g class="hpband"><rect x="2.6" y="-0.5" width="10.8" height="0.9" fill="#566474"/><rect x="1.9" y="0" width="1" height="2.6" fill="#566474"/><rect x="13.1" y="0" width="1" height="2.6" fill="#566474"/></g><rect x="1.3" y="2.1" width="1.8" height="3" fill="#39d0c0"/><rect x="1.9" y="2.1" width="1.2" height="3" fill="#20262e"/><rect x="12.9" y="2.1" width="1.2" height="3" fill="#20262e"/><rect x="13.6" y="2.1" width="1.1" height="3" fill="#39d0c0"/></g><g class="cx" data-r="phones"></g></g>
+          <g class="o-sweat"><g class="dr1"><g class="cl"><rect x="3.8" y="1.6" width="0.7" height="1.2" fill="#7cc8ff"/></g><g class="cx" data-r="dr1"></g></g><g class="dr2"><g class="cl"><rect x="11.6" y="1.2" width="0.7" height="1.2" fill="#7cc8ff"/></g><g class="cx" data-r="dr2"></g></g><g class="dr3"><g class="cl"><rect x="8.4" y="1.4" width="0.6" height="1" fill="#7cc8ff"/></g><g class="cx" data-r="dr3"></g></g></g>
+          <g class="s-hot"><g class="flap"><g class="cl"><rect x="-1.9" y="1.2" width="3.2" height="2.8" fill="#ff8fa3"/><rect x="-1.5" y="0.8" width="2.4" height="3.6" fill="#ff8fa3"/><rect x="-0.6" y="1.2" width="0.5" height="2.8" fill="#f4f7fa"/><rect x="-0.7" y="4.2" width="0.8" height="1.8" fill="#8a5a3c"/></g><g class="cx" data-r="fan"></g></g></g>
+          <g class="s-coffee"><g class="sip"><g class="cx" data-r="sip"></g><g class="cl"><rect x="13.8" y="3.4" width="2.2" height="2.4" fill="#f4f7fa"/><rect x="13.8" y="3.4" width="2.2" height="0.5" fill="#6b4229"/><rect x="16" y="3.9" width="0.7" height="0.4" fill="#f4f7fa"/><rect x="16.4" y="3.9" width="0.4" height="1.3" fill="#f4f7fa"/><rect x="16" y="4.9" width="0.7" height="0.4" fill="#f4f7fa"/></g><g class="steam"><g class="cl"><rect x="14.2" y="2.2" width="0.4" height="0.8" fill="#8d9aa6"/><rect x="15.2" y="1.6" width="0.4" height="0.8" fill="#8d9aa6"/></g><g class="cx" data-r="steam" data-at="548 432"></g></g><g class="cl"><rect x="12.6" y="4.4" width="1.6" height="1.7" class="hand"/></g></g></g>
         </g>
         <g class="s-work"><!-- desk, notebook, pencil, coffee, helper -->
-          <g class="o-mug"><rect x="-1" y="7.6" width="2.2" height="2.4" fill="#f4f7fa"/><rect x="-1" y="7.6" width="2.2" height="0.5" fill="#6b4229"/><rect x="1.2" y="8.1" width="0.7" height="0.4" fill="#f4f7fa"/><rect x="1.6" y="8.1" width="0.4" height="1.3" fill="#f4f7fa"/><rect x="1.2" y="9.1" width="0.7" height="0.4" fill="#f4f7fa"/><g class="steam"><rect x="-0.6" y="6.4" width="0.4" height="0.8" fill="#8d9aa6"/><rect x="0.4" y="5.8" width="0.4" height="0.8" fill="#8d9aa6"/></g></g><g class="o-two"><rect x="17.5" y="10" width="3.4" height="1" fill="#8a5a3c"/><rect x="17.5" y="11" width="3.4" height="0.4" fill="#6b4229"/><g transform="translate(14.1 5.8) scale(.42)"><g class="bud2"><rect x="3" y="1" width="10" height="7" class="px"/><rect x="4" y="7.9" width="1" height="2.1" class="px"/><rect x="6" y="7.9" width="1" height="2.1" class="px"/><rect x="9" y="7.9" width="1" height="2.1" class="px"/><rect x="11" y="7.9" width="1" height="2.1" class="px"/><rect x="1" y="4" width="2.1" height="2" class="px"/><rect x="12.9" y="4" width="2.1" height="2" class="px"/><rect x="5" y="3" width="1" height="2" class="eye"/><rect x="10" y="3" width="1" height="2" class="eye"/><rect x="3.6" y="-1.2" width="8.8" height="1.4" fill="#ffc83d"/><rect x="2.2" y="0" width="11.6" height="1" fill="#e0a010"/></g></g></g>
-          <rect x="-1.5" y="10" width="19" height="1" fill="#8a5a3c"/><rect x="-1.5" y="11" width="19" height=".4" fill="#6b4229"/>
-          <rect x="3.6" y="6.300" width="8.8" height="3.7" fill="#c9d3dc"/><rect x="4" y="6" width="8" height="3.8" fill="#fbfcfd"/>
+          <g class="o-mug"><g class="cx" data-r="mug"></g><g class="cl"><rect x="-1" y="7.6" width="2.2" height="2.4" fill="#f4f7fa"/><rect x="-1" y="7.6" width="2.2" height="0.5" fill="#6b4229"/><rect x="1.2" y="8.1" width="0.7" height="0.4" fill="#f4f7fa"/><rect x="1.6" y="8.1" width="0.4" height="1.3" fill="#f4f7fa"/><rect x="1.2" y="9.1" width="0.7" height="0.4" fill="#f4f7fa"/></g><g class="steam"><g class="cl"><rect x="-0.6" y="6.4" width="0.4" height="0.8" fill="#8d9aa6"/><rect x="0.4" y="5.8" width="0.4" height="0.8" fill="#8d9aa6"/></g><g class="cx" data-r="steam" data-at="33 482"></g></g></g><g class="o-two"><g class="cl"><rect x="17.5" y="10" width="3.4" height="1" fill="#8a5a3c"/><rect x="17.5" y="11" width="3.4" height="0.4" fill="#6b4229"/></g><g class="cx" data-r="table"></g><g transform="translate(14.1 5.8) scale(.42)"><g class="bud2"><g class="cl"><rect x="3" y="1" width="10" height="7" class="px"/><rect x="4" y="7.9" width="1" height="2.1" class="px"/><rect x="6" y="7.9" width="1" height="2.1" class="px"/><rect x="9" y="7.9" width="1" height="2.1" class="px"/><rect x="11" y="7.9" width="1" height="2.1" class="px"/><rect x="1" y="4" width="2.1" height="2" class="px"/><rect x="12.9" y="4" width="2.1" height="2" class="px"/><rect x="5" y="3" width="1" height="2" class="eye"/><rect x="10" y="3" width="1" height="2" class="eye"/><rect x="3.6" y="-1.2" width="8.8" height="1.4" fill="#ffc83d"/><rect x="2.2" y="0" width="11.6" height="1" fill="#e0a010"/></g><g class="cx" data-r="two"></g></g></g></g>
+          <g class="cl"><rect x="-1.5" y="10" width="19" height="1" fill="#8a5a3c"/><rect x="-1.5" y="11" width="19" height=".4" fill="#6b4229"/>
+          <rect x="3.6" y="6.300" width="8.8" height="3.7" fill="#c9d3dc"/><rect x="4" y="6" width="8" height="3.8" fill="#fbfcfd"/></g><g class="cx" data-r="desk book"></g>
           <path class="ink l1" d="M4.800 7h5.2"/><path class="ink l2" d="M4.800 8h5.2"/><path class="ink l3" d="M4.800 9h5.2"/>
-          <rect x="2.6" y="7.4" width="2" height="1.6" fill="#c2623f"/>
-          <g class="pen"><rect x="4.6" y="6.4" width=".8" height=".8" fill="#2a2f36"/><rect x="5.3" y="5.6" width="1" height="1" fill="#f2b632"/><rect x="6.2" y="4.7" width="1" height="1" fill="#f2b632"/><rect x="7.1" y="3.8" width="1" height="1" fill="#f2b632"/><rect x="8" y="2.9" width="1" height="1" fill="#ff8f8f"/><rect x="6" y="5.700" width="2.4" height="1.9" fill="#c2623f"/></g>
+          <rect class="hand cl" x="2.6" y="7.4" width="2" height="1.6"/><g class="cx" data-r="handL"></g>
+          <g class="pen"><g class="cl"><rect x="4.6" y="6.4" width=".8" height=".8" fill="#2a2f36"/><rect x="5.3" y="5.6" width="1" height="1" fill="#f2b632"/><rect x="6.2" y="4.7" width="1" height="1" fill="#f2b632"/><rect x="7.1" y="3.8" width="1" height="1" fill="#f2b632"/><rect x="8" y="2.9" width="1" height="1" fill="#ff8f8f"/><rect x="6" y="5.700" width="2.4" height="1.9" class="hand"/></g><g class="cx" data-r="pen"></g></g>
         </g>
       </g>
-      <g class="s-ball"><g class="ballX"><g class="ballY">
+      <g class="s-ball"><g class="ballX"><g class="ballY"><g class="cl">
         <rect x="-2.8" y="7.6" width="1.6" height="2.4" fill="#f4f7fa"/><rect x="-3.2" y="8" width="2.4" height="1.6" fill="#f4f7fa"/>
         <rect x="-2.4" y="8.400" width=".8" height=".8" fill="#20262e"/><rect x="-2.4" y="7.600" width=".8" height=".4" fill="#7b8894"/><rect x="-2.4" y="9.600" width=".8" height=".4" fill="#7b8894"/><rect x="-3.2" y="8.400" width=".4" height=".8" fill="#7b8894"/><rect x="-1.2" y="8.400" width=".4" height=".8" fill="#7b8894"/>
-      </g></g></g>
-      <g class="s-wait"><rect x="14.500" y="-3.500" width="3.500" height="4.500" fill="#ffb52e"/><rect x="14.500" y="1" width="1" height=".8" fill="#ffb52e"/><rect x="15.900" y="-2.900" width=".8" height="2" fill="#20262e"/><rect x="15.900" y="-.400" width=".8" height=".8" fill="#20262e"/></g>
-      <g class="s-notes"><g class="n1"><rect x="-1.6" y="3" width="0.6" height="2.4" fill="#39d0c0"/><rect x="-1" y="3" width="1.2" height="0.7" fill="#39d0c0"/><rect x="-2.5" y="4.8" width="1.5" height="1.1" fill="#39d0c0"/></g><g class="n2"><rect x="16.4" y="2" width="0.6" height="2.4" fill="#ffb52e"/><rect x="17" y="2" width="1.2" height="0.7" fill="#ffb52e"/><rect x="15.5" y="3.8" width="1.5" height="1.1" fill="#ffb52e"/></g><g class="n3"><rect x="17.6" y="5" width="0.6" height="2.4" fill="#a9b8ff"/><rect x="18.2" y="5" width="1.2" height="0.7" fill="#a9b8ff"/><rect x="16.7" y="6.8" width="1.5" height="1.1" fill="#a9b8ff"/></g></g>
-      <g class="o-cake"><rect x="16.1" y="5.6" width="0.4" height="1.4" fill="#7cc8ff"/><g class="flick"><rect x="16" y="4.8" width="0.6" height="0.8" fill="#ffb52e"/></g><rect x="14" y="7" width="4.6" height="1" fill="#ff9fc0"/><rect x="14" y="8" width="4.6" height="2" fill="#f7e3c1"/><rect x="14" y="8.8" width="4.6" height="0.4" fill="#ff5fa2"/><rect x="14.5" y="7.9" width="0.5" height="0.6" fill="#ff9fc0"/><rect x="16.6" y="7.9" width="0.5" height="0.8" fill="#ff9fc0"/><rect x="13.6" y="10" width="5.4" height="0.5" fill="#c3ced8"/></g>
+      </g><g class="cx" data-r="ball"></g></g></g></g>
+      <g class="s-wait"><g class="cl"><rect x="14.500" y="-3.500" width="3.500" height="4.500" fill="#ffb52e"/><rect x="14.500" y="1" width="1" height=".8" fill="#ffb52e"/><rect x="15.900" y="-2.900" width=".8" height="2" fill="#20262e"/><rect x="15.900" y="-.400" width=".8" height=".8" fill="#20262e"/></g><g class="cx" data-r="ask"></g></g>
+      <g class="s-notes"><g class="n1"><g class="cl"><rect x="-1.6" y="3" width="0.6" height="2.4" fill="#39d0c0"/><rect x="-1" y="3" width="1.2" height="0.7" fill="#39d0c0"/><rect x="-2.5" y="4.8" width="1.5" height="1.1" fill="#39d0c0"/></g><g class="cx" data-r="n1"></g></g><g class="n2"><g class="cl"><rect x="16.4" y="2" width="0.6" height="2.4" fill="#ffb52e"/><rect x="17" y="2" width="1.2" height="0.7" fill="#ffb52e"/><rect x="15.5" y="3.8" width="1.5" height="1.1" fill="#ffb52e"/></g><g class="cx" data-r="n2"></g></g><g class="n3"><g class="cl"><rect x="17.6" y="5" width="0.6" height="2.4" fill="#a9b8ff"/><rect x="18.2" y="5" width="1.2" height="0.7" fill="#a9b8ff"/><rect x="16.7" y="6.8" width="1.5" height="1.1" fill="#a9b8ff"/></g><g class="cx" data-r="n3"></g></g></g>
+      <g class="o-cake"><g class="cx" data-r="cake"></g><g class="cl"><rect x="16.1" y="5.6" width="0.4" height="1.4" fill="#7cc8ff"/></g><g class="flick"><g class="cl"><rect x="16" y="4.8" width="0.6" height="0.8" fill="#ffb52e"/></g><g class="cx" data-r="flick"></g></g><g class="cl"><rect x="14" y="7" width="4.6" height="1" fill="#ff9fc0"/><rect x="14" y="8" width="4.6" height="2" fill="#f7e3c1"/><rect x="14" y="8.8" width="4.6" height="0.4" fill="#ff5fa2"/><rect x="14.5" y="7.9" width="0.5" height="0.6" fill="#ff9fc0"/><rect x="16.6" y="7.9" width="0.5" height="0.8" fill="#ff9fc0"/><rect x="13.6" y="10" width="5.4" height="0.5" fill="#c3ced8"/></g></g>
       <g class="s-party"><g class="cf" style="-webkit-animation-delay:-0.00s;animation-delay:-0.00s"><rect x="-3.4" y="-4.5" width="0.8" height="0.6" fill="#ff5fa2"/></g><g class="cf" style="-webkit-animation-delay:-0.37s;animation-delay:-0.37s"><rect x="-1.98" y="-4.5" width="0.8" height="1" fill="#ffd34d"/></g><g class="cf" style="-webkit-animation-delay:-0.74s;animation-delay:-0.74s"><rect x="-0.56" y="-4.5" width="0.8" height="0.6" fill="#4ad0ff"/></g><g class="cf" style="-webkit-animation-delay:-1.11s;animation-delay:-1.11s"><rect x="0.86" y="-4.5" width="0.8" height="1" fill="#3ddc84"/></g><g class="cf" style="-webkit-animation-delay:-1.48s;animation-delay:-1.48s"><rect x="2.28" y="-4.5" width="0.8" height="0.6" fill="#a98bff"/></g><g class="cf" style="-webkit-animation-delay:-1.85s;animation-delay:-1.85s"><rect x="3.7" y="-4.5" width="0.8" height="1" fill="#ff8a3d"/></g><g class="cf" style="-webkit-animation-delay:-0.32s;animation-delay:-0.32s"><rect x="5.12" y="-4.5" width="0.8" height="0.6" fill="#ff5fa2"/></g><g class="cf" style="-webkit-animation-delay:-0.69s;animation-delay:-0.69s"><rect x="6.54" y="-4.5" width="0.8" height="1" fill="#ffd34d"/></g><g class="cf" style="-webkit-animation-delay:-1.06s;animation-delay:-1.06s"><rect x="7.96" y="-4.5" width="0.8" height="0.6" fill="#4ad0ff"/></g><g class="cf" style="-webkit-animation-delay:-1.43s;animation-delay:-1.43s"><rect x="9.38" y="-4.5" width="0.8" height="1" fill="#3ddc84"/></g><g class="cf" style="-webkit-animation-delay:-1.80s;animation-delay:-1.80s"><rect x="10.8" y="-4.5" width="0.8" height="0.6" fill="#a98bff"/></g><g class="cf" style="-webkit-animation-delay:-0.27s;animation-delay:-0.27s"><rect x="12.22" y="-4.5" width="0.8" height="1" fill="#ff8a3d"/></g><g class="cf" style="-webkit-animation-delay:-0.64s;animation-delay:-0.64s"><rect x="13.64" y="-4.5" width="0.8" height="0.6" fill="#ff5fa2"/></g><g class="cf" style="-webkit-animation-delay:-1.01s;animation-delay:-1.01s"><rect x="15.06" y="-4.5" width="0.8" height="1" fill="#ffd34d"/></g><g class="cf" style="-webkit-animation-delay:-1.38s;animation-delay:-1.38s"><rect x="16.48" y="-4.5" width="0.8" height="0.6" fill="#4ad0ff"/></g><g class="cf" style="-webkit-animation-delay:-1.75s;animation-delay:-1.75s"><rect x="17.9" y="-4.5" width="0.8" height="1" fill="#3ddc84"/></g><g class="cf" style="-webkit-animation-delay:-0.22s;animation-delay:-0.22s"><rect x="19.32" y="-4.5" width="0.8" height="0.6" fill="#a98bff"/></g></g>
-      <text class="zz" x="13" y="1">z z</text>
+      <text class="zz cl" x="13" y="1">z z</text><text class="zz cx" x="14.6" y="-1.6">z z</text>
     </svg>
     <div id="clSay"></div>
     <div id="clMail"></div>
     <div id="clPlan"></div>
   </div>
   <div class="lims">
-    <div class="card lim"><div class="h">5-hour limit</div><div class="left" id="cl5">&ndash;</div>
+    <div class="card lim"><div class="h" id="cl5h">5-hour limit</div><div class="left" id="cl5">&ndash;</div>
       <div class="bar"><i id="cl5b"></i></div><div class="meta"><span id="cl5u"></span><span id="cl5r"></span></div></div>
-    <div class="card lim"><div class="h">Weekly &middot; all models</div><div class="left" id="cl7">&ndash;</div>
+    <div class="card lim" id="cl7c"><div class="h" id="cl7h">Weekly &middot; all models</div><div class="left" id="cl7">&ndash;</div>
       <div class="bar"><i id="cl7b"></i></div><div class="meta"><span id="cl7u"></span><span id="cl7r"></span></div></div>
     <div id="clAge"></div>
   </div>
@@ -688,10 +705,11 @@ function poll() {
     if (d.ready) {
       render(d);
       if (curView === 'vCrew') drawCrew(d);
+      setAI(d.ai === undefined ? (d.claude ? 'claude' : null) : d.ai);   // an older server only knows Claude
       watchPC(d);
       if (curView === 'vClaude') drawBot();
-      $('tabClaude').style.display = d.claude ? 'flex' : 'none';
-      if (!d.claude && curView === 'vClaude') show('grid');
+      $('tabClaude').style.display = ai ? 'flex' : 'none';
+      if (!ai && curView === 'vClaude') show('grid');
     }
     // the PC answers but its numbers stopped changing: PC Monitor is stuck
     var stale = d.time && (Date.now() / 1000 - d.time > 15);
@@ -742,21 +760,46 @@ $('rail').addEventListener('click', function (e) {
   if (t && t.getAttribute) show(t.getAttribute('data-v'));
 });
 
-// claude usage (read from Claude Code on the PC)
+// Claude or Codex: the sidebar shows the one that is open on the PC (d.ai)
+var ai = null, AI = { claude: 'Claude', codex: 'Codex' };
+function setAI(k) {
+  if (k === ai) return;
+  ai = k; clData = null; clTop = null;
+  if (!k) return;
+  document.documentElement.setAttribute('data-ai', k);
+  $('aiName').textContent = AI[k];
+  ['cl5', 'cl7'].forEach(function (id) { drawLimit(id, null); });
+  $('clMail').textContent = ''; $('clPlan').style.display = 'none'; $('clAge').textContent = '';
+  loadClaude();
+}
+// usage, read from Claude Code's or Codex's own files on the PC
 var clTimer, clData = null;
 function loadClaude() {
   clearTimeout(clTimer);
-  if (curView !== 'vClaude' && !(curView === 'vCrew' && last && last.claude)) return;
-  fetch('/claude' + KEY, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
-    if (!c.error) { clData = c; drawClaude(); if (last) drawCrew(last); }
-  }).catch(function () {}).then(function () { clearTimeout(clTimer); clTimer = setTimeout(loadClaude, 5000); });
+  if (!ai || (curView !== 'vClaude' && curView !== 'vCrew')) return;
+  var k = ai;
+  fetch('/' + k + KEY, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
+    if (!c.error && k === ai) { clData = c; drawClaude(); if (last) drawCrew(last); }
+  }).catch(function () {}).then(function () { if (k === ai) { clearTimeout(clTimer); clTimer = setTimeout(loadClaude, 5000); } });
+}
+function limitsOf(c) {   // the same list for both: [{name, week, used, resets_at}], or null where there are no numbers
+  if (ai !== 'codex') return [['5-hour limit', c.five_hour], ['Weekly · all models', c.seven_day]].map(function (x, i) {
+    return x[1] ? { name: x[0], week: i > 0, used: x[1].used, resets_at: x[1].resets_at } : { name: x[0], none: true };
+  });
+  var l = (c.limits || []).map(function (w) {   // which limits there are depends on the ChatGPT plan
+    var m = w.minutes, d = Math.round(m / 1440);
+    return { used: w.used, resets_at: w.resets_at, week: d >= 1, month: d > 7,
+      name: d >= 28 && d <= 31 ? 'Monthly limit' : d === 7 ? 'Weekly limit' : d >= 1 ? d + '-day limit' : m ? Math.round(m / 60) + '-hour limit' : 'Limit' };
+  });
+  return l.length ? l.slice(0, 2) : [{ name: 'Usage limit', none: true }];
 }
 function until(ms) {
   var m = Math.max(1, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
   return d ? d + 'd ' + h + 'h' : (h ? h + 'h ' + m % 60 + 'm' : m + 'm');
 }
-function drawLimit(id, w, week) {
-  if (!w) { $(id).textContent = '–'; $(id + 'b').style.width = '0'; $(id + 'u').textContent = 'No numbers yet'; $(id + 'r').textContent = ''; return null; }
+function drawLimit(id, w) {
+  if (w) $(id + 'h').textContent = w.name;
+  if (!w || w.none) { $(id).textContent = '–'; $(id + 'b').style.width = '0'; $(id + 'u').textContent = 'No numbers yet'; $(id + 'r').textContent = ''; return null; }
   var at = w.resets_at ? new Date(w.resets_at) : null, over = at && at.getTime() <= Date.now();
   var used = over ? 0 : Math.max(0, Math.min(100, Math.round(w.used)));
   $(id).innerHTML = (100 - used) + '%<small>left</small>';
@@ -765,24 +808,25 @@ function drawLimit(id, w, week) {
   $(id + 'b').style.background = used >= 90 ? '#ff6b6b' : (used >= 75 ? '#ffb52e' : '');
   $(id + 'u').textContent = used + '% used';
   var t = at ? at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-  if (at && week) t = at.toLocaleDateString([], { weekday: 'short' }) + ' ' + t;
+  if (at && w.week) t = at.toLocaleDateString([], w.month ? { day: 'numeric', month: 'short' } : { weekday: 'short' }) + ' ' + t;
   $(id + 'r').textContent = over ? 'Limit has reset' : (at ? 'Resets ' + t + ' · in ' + until(at.getTime() - Date.now()) : '');
   return used;
 }
 function drawClaude() {
   var c = clData; if (!c || !c.available) return;
-  var a = drawLimit('cl5', c.five_hour, false), b = drawLimit('cl7', c.seven_day, true);
-  $('clMail').textContent = c.email || 'Not signed in to Claude Code';
+  var l = limitsOf(c), a = drawLimit('cl5', l[0]), b = l[1] ? drawLimit('cl7', l[1]) : null, cx = ai === 'codex';
+  $('cl7c').style.display = l[1] ? '' : 'none';
+  $('clMail').textContent = cx ? 'ChatGPT Codex' : c.email || 'Not signed in to Claude Code';
   $('clPlan').textContent = c.plan ? c.plan + ' plan' : ''; $('clPlan').style.display = c.plan ? '' : 'none';
   var top = Math.max(a || 0, b || 0), known = a !== null || b !== null;
   clTop = known ? top : null;
   drawBot();
   var age = c.updated ? Date.now() / 1000 - c.updated : null;
-  $('clAge').textContent = age === null ? 'Open Claude Code on your PC once to load the numbers'
-    : (age < 90 ? 'Updated just now' : 'Updated ' + until(age * 1000) + ' ago');
+  $('clAge').textContent = age === null ? (cx ? 'Use Codex on your PC once to load the numbers' : 'Open Claude Code on your PC once to load the numbers')
+    : (cx && age >= 90 ? 'From your last Codex use, ' + until(age * 1000) + ' ago' : age < 90 ? 'Updated just now' : 'Updated ' + until(age * 1000) + ' ago');
 }
-// The pixel bot copies what Claude is doing on the PC (d.claude_now). An older server doesn't send it.
-var clTop = null, partyEnd = 0, hot = { on: false, since: 0 }, jobs = { n: 0, since: 0, down: 0, seen: 0 };
+// The pixel bot copies what that AI is doing on the PC (d.claude_now, d.codex_now). An older server doesn't send it.
+var clTop = null, partyEnd = 0, hot = { on: false, since: 0 }, jobs = { claude: { n: 0, since: 0, down: 0, seen: 0 }, codex: { n: 0, since: 0, down: 0, seen: 0 } };
 function watchPC(d) {   // runs on every update, whichever tab is open
   var now = Date.now(), t = d.gpu && d.gpu.temp, cpu = d.cpu.total;
   if (hot.on ? (t >= 75 || cpu >= 75) : (t >= 80 || cpu >= 90)) {
@@ -790,48 +834,52 @@ function watchPC(d) {   // runs on every update, whichever tab is open
     if (now - hot.since > 8000) hot.on = true;   // short spikes don't count
   } else { hot.since = 0; hot.on = false; }
   if (d.claude_busy === undefined) return;
-  var n = d.claude_busy + d.claude_wait;
-  if (now - jobs.seen > 20000) { jobs.n = n; jobs.since = n ? now : 0; jobs.down = 0; }   // just connected
-  jobs.seen = now;
-  if (n >= jobs.n) { if (!jobs.n && n) jobs.since = now; jobs.n = n; jobs.down = 0; }
-  else if (!jobs.down) jobs.down = now;
-  else if (now - jobs.down > 1500) {   // a job really ended, not just a short pause
-    if (now - jobs.since > 15000) claudeDone();
-    jobs.n = n; jobs.down = 0; if (!n) jobs.since = 0;
+  watchJobs('claude', d.claude_busy + d.claude_wait, now);
+  watchJobs('codex', d.codex_busy || 0, now);
+}
+function watchJobs(k, n, now) {
+  var j = jobs[k];
+  if (now - j.seen > 20000) { j.n = n; j.since = n ? now : 0; j.down = 0; }   // just connected
+  j.seen = now;
+  if (n >= j.n) { if (!j.n && n) j.since = now; j.n = n; j.down = 0; }
+  else if (!j.down) j.down = now;
+  else if (now - j.down > 1500) {   // a job really ended, not just a short pause
+    if (now - j.since > 15000) jobDone(k);
+    j.n = n; j.down = 0; if (!n) j.since = 0;
   }
 }
-function claudeDone() {
-  partyEnd = Date.now() + 8000;
-  if (settings && settings.claude_done && settings.claude_done.on) { toast('🎉 Claude is done!'); beep(); }
+function jobDone(k) {
+  if (k === ai) partyEnd = Date.now() + 8000;
+  if (settings && settings.claude_done && settings.claude_done.on) { toast('🎉 ' + AI[k] + ' is done!'); beep(); }
 }
 function isBirthday(t) {
   var b = settings && settings.birthday;
   return !!(b && b.on && b.limit === (t.getMonth() + 1) * 32 + t.getDate());
 }
 function drawBot() {
-  if (!last) return;
+  if (!last || !ai) return;
   var t = new Date(), ms = t.getTime(), hr = t.getHours(), dec = t.getMonth() === 11 ? t.getDate() : 0;
-  var now = last.claude_now, low = clTop >= 80, limit = clTop >= 100, m = last.media, music = !!(m && m.playing), bday = isBirthday(t);
+  var me = AI[ai], now = last[ai + '_now'], jobsNow = last[ai + '_busy'], low = clTop >= 80, limit = clTop >= 100, m = last.media, music = !!(m && m.playing), bday = isBirthday(t);
   var act, f = [], say = [], idle = hr >= 5 && hr < 12 ? ['ball', 'walk', 'coffee'] : ['ball', 'walk'];
   if (partyEnd > ms) { act = 'party'; say.push('Done! 🎉'); }
   else if (limit) { act = music ? 'dance' : 'sleep'; say.push('Limit reached. Resting…'); }
-  else if (now === 'wait') { act = 'wait'; say.push('Claude needs your answer!'); }
+  else if (now === 'wait') { act = 'wait'; say.push(me + ' needs your answer!'); }
   else if (now === 'work') {
-    act = 'work'; say.push(last.claude_busy > 1 ? last.claude_busy + ' Claudes at work' : 'Working on it…');
-    if (last.claude_busy > 1) f.push('f-two');
+    act = 'work'; say.push(jobsNow > 1 ? jobsNow + ' ' + me + (ai === 'claude' ? 's' : ' tasks') + ' at work' : 'Working on it…');
+    if (jobsNow > 1) f.push('f-two');
     if (hr >= 5 && hr < 12) f.push('f-mug');
   }
   else if (music) act = 'dance';
   else if (hot.on) act = 'hot';
-  else if (now === 'nap') { act = 'sleep'; say.push('Napping. Claude is closed'); }
+  else if (now === 'nap') { act = 'sleep'; say.push('Napping. ' + me + ' is closed'); }
   else if (now === 'play') {
     act = idle[Math.floor(ms / 24000) % idle.length];
     say.push({ ball: 'All done! Football time', walk: 'Just wandering around', coffee: 'Coffee break ☕' }[act]);
   } else { act = low ? 'tired' : ''; say.push(clTop === null ? 'Waiting for numbers…' : 'Ready to work!'); }
   if (music && act !== 'party' && act !== 'wait') { f.push('f-music'); say.push('♪ ' + (m.title || 'Music') + (m.artist ? ' – ' + m.artist : '')); }
   if (hot.on) { f.push('f-hot'); say.push('Phew, your PC is hot!' + (last.gpu && last.gpu.temp >= 75 ? ' ' + Math.round(last.gpu.temp) + ' °C' : '')); }
-  if (low && !limit) say.push('Claude is running low');
-  if (bday) { say.push('Happy birthday! 🎂'); if (act !== 'ball' && !(act === 'work' && last.claude_busy > 1)) f.push('f-cake'); }
+  if (low && !limit) say.push(me + ' is running low');
+  if (bday) { say.push('Happy birthday! 🎂'); if (act !== 'ball' && !(act === 'work' && jobsNow > 1)) f.push('f-cake'); }
   if (dec === 24 || dec === 25) say.push('Merry Christmas! 🎄');
   // one hat at a time; at work he wears the towel
   var hat = act === 'work' ? '' : bday ? 'f-bday' : (dec === 24 || dec === 25) ? 'f-santa' : hr < 5 ? 'f-night' :
@@ -848,7 +896,7 @@ $('bot').addEventListener('click', function () {
 
 // crew: characters drawn as shaded shapes. AMD and NVIDIA wear their logos (trademarks of their owners).
 var INK = { amd: '#ff7a7a', intel: '#6db5f5', cpu: '#b7c2cd', nvidia: '#9bdc2a', claude: '#f0977a',
-  radeon: '#ff9466', arc: '#5fd0ff', gpu: '#b7c2cd' };
+  radeon: '#ff9466', arc: '#5fd0ff', gpu: '#b7c2cd', codex: '#a3adff' };
 var TONE = {   // light, main, dark
   amd: ['#ff8a7d', '#ea3238', '#9c1219'], intel: ['#7cc4ff', '#2a86e0', '#124f94'], cpu: ['#c6d0da', '#83909d', '#4a5560'],
   nvidia: ['#b9f04a', '#74b800', '#3f6d00'], claude: ['#f7ae90', '#dc7855', '#a34c30'],
@@ -863,9 +911,95 @@ var LOGO = {   // 24 x 24 artwork: [scale, x, y, path]
   nvidia: [1.7, 59.6, 91, 'M8.948 8.798v-1.43a6.7 6.7 0 0 1 .424-.018c3.922-.124 6.493 3.374 6.493 3.374s-2.774 3.851-5.75 3.851c-.398 0-.787-.062-1.158-.185v-4.346c1.528.185 1.837.857 2.747 2.385l2.04-1.714s-1.492-1.952-4-1.952a6.016 6.016 0 0 0-.796.035m0-4.735v2.138l.424-.027c5.45-.185 9.01 4.47 9.01 4.47s-4.08 4.964-8.33 4.964c-.37 0-.733-.035-1.095-.097v1.325c.3.035.61.062.91.062 3.957 0 6.82-2.023 9.593-4.408.459.371 2.34 1.263 2.73 1.652-2.633 2.208-8.772 3.984-12.253 3.984-.335 0-.653-.018-.971-.053v1.864H24V4.063zm0 10.326v1.131c-3.657-.654-4.673-4.46-4.673-4.46s1.758-1.944 4.673-2.262v1.237H8.94c-1.528-.186-2.73 1.245-2.73 1.245s.68 2.412 2.739 3.11M2.456 10.9s2.164-3.197 6.5-3.533V6.201C4.153 6.59 0 10.653 0 10.653s2.35 6.802 8.948 7.42v-1.237c-4.84-.6-6.492-5.936-6.492-5.936z']
 };
 LOGO.radeon = LOGO.amd;
+// The Codex bot: a little robot, drawn in parts so he can move. Used in his tab (over the pixel bot's skeleton) and in the Crew.
+function robo(id) {
+  function u(n) { return 'url(#' + id + n + ')'; }
+  function g(n, c, more) { return '<linearGradient id="' + id + n + '" ' + (more || 'x1=".2" y1="0" x2=".7" y2="1"') + '>' + c.map(function (v, i) { return '<stop offset="' + i / (c.length - 1) + '" stop-color="' + v + '"/>'; }).join('') + '</linearGradient>'; }
+  function line(d, c, w, more) { return P(d, 'none', 'stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" ' + (more || '')); }
+  function heart(x, y, s, f) { return P('M0 -5C-3 -13 -15 -12 -15 -2C-15 6 -5 12 0 16C5 12 15 6 15 -2C15 -12 3 -13 0 -5z', f || u('h'), 'transform="translate(' + x + ' ' + y + ') scale(' + s + ')"'); }
+  function paw(x, y, turn, s) {   // dark hand with pink pads
+    return '<g transform="translate(' + x + ' ' + y + ') rotate(' + turn + ') scale(' + s + ')">' +
+      [[-25, -9], [-11, -25], [9, -26], [24, -11]].map(function (f) { return E(f[0], f[1], 9.5, 10.5, u('d')) + E(f[0], f[1] - 2, 4.2, 4.6, '#f2b9b7'); }).join('') +
+      E(0, 0, 23, 21, u('d')) + E(0, 3, 10.5, 9, '#f2b9b7') + '</g>';
+  }
+  function leg(x, flip) {
+    return '<g transform="translate(' + x + ' 0)' + (flip ? ' scale(-1 1)' : '') + '">' + E(4, 550, 33, 15, u('d')) + E(0, 617, 42, 7, '#2b2c31') +
+      P('M-34 557C-40 585 -48 606 -42 617C-20 623 22 623 42 616C46 602 40 580 36 555C16 545 -14 545 -34 557z', u('w')) +
+      P('M-44 604C-20 612 22 612 43 603C45 610 44 614 42 616C22 623 -20 623 -42 617C-45 613 -45 609 -44 604z', '#f0bcb9') + '</g>';
+  }
+  var face = '#ffd3cf', o = {};
+  o.defs = g('w', ['#ffffff', '#f7f1ef', '#d6c9c6']) + g('e', ['#fbd9d6', '#e2a8a5']) + g('d', ['#5b5e66', '#25262b']) + g('s', ['#3b3e46', '#17181c', '#0b0c0f']) +
+    g('h', ['#ffc9c9', '#f5969c']) + g('t', ['#ffffff', '#d5dfe8']) + g('y', ['#ffdc6b', '#f0a81c']) + g('m', ['#ffffff', '#cfd8e0'], 'x1="0" y1="0" x2="1" y2="0"') + g('k', ['#a56c48', '#7a4b2e']);
+  o.legL = leg(286); o.legR = leg(418, true);
+  o.armL = E(252, 448, 17, 22, u('d')) + E(212, 437, 43, 34, u('w'), 'transform="rotate(24 212 437)"') + paw(183, 394, -14, 1);
+  o.armR = E(449, 460, 17, 22, u('d')) + E(480, 481, 40, 30, u('w'), 'transform="rotate(38 480 481)"') + paw(503, 519, 150, 0.82);
+  o.armD = '<g class="down" transform="translate(702 0) scale(-1 1)">' + o.armR + '</g>';   // asleep: both arms hang
+  o.armU = '<g class="up">' + o.armL + '</g>';
+  o.ant = '<g class="ant">' + line('M393 138L402 104', '#4a4c53', 8) + E(393, 138, 19, 8, u('d')) + heart(404, 86, 1.75) + '</g>';
+  o.torso = E(350, 424, 66, 18, u('d')) +
+    P('M268 432C252 462 240 516 262 543C290 570 412 570 440 543C464 512 452 462 436 432C396 418 304 418 268 432z', u('w')) +
+    line('M250 508C290 532 412 532 452 508M283 448C268 478 276 500 296 508M424 448C438 478 428 500 408 508', '#cdbfbc', 2.5) +
+    E(263, 450, 11, 27, u('e')) + E(439, 453, 11, 27, u('e')) + E(356, 482, 31, 29, '#f3dcda') + heart(356, 480, 1.35);
+  o.head = o.ant + '<g transform="rotate(3.500 360 280)">' + E(199, 284, 21, 52, u('e')) +
+    P('M204 276C204 184 270 138 364 138C468 138 531 186 531 284C531 384 468 421 364 421C262 421 204 376 204 276z', u('w')) +
+    line('M262 176C300 154 350 148 396 150', '#fff', 9, 'opacity=".9"') + line('M250 398C300 414 420 416 474 392', '#c9bab7', 3, 'opacity=".7"') +
+    R(215, 192, 260, 200, 80, '#cbbdba') + R(218, 194, 254, 196, 78, u('s'), 'stroke="#08090b" stroke-width="5"') +
+    line('M244 246C256 222 278 211 306 209', '#6b7080', 5, 'opacity=".55"') + E(428, 232, 10, 7, '#fff', 'transform="rotate(38 428 232)"') +
+    E(521, 304, 32, 62, u('e')) + E(531, 304, 25, 51, u('w')) + heart(541, 304, 0.78) + '</g>';
+  o.open = [[284, 292], [399, 299]].map(function (p) { return E(p[0], p[1], 25, 34, face, 'opacity=".13"') + E(p[0], p[1], 15.5, 24, face); }).join('');
+  o.shut = line('M266 292q18 15 36 1M381 299q18 15 36 1', face, 7);
+  o.face = line('M326 312q11 14 22 1', face, 5.5) + line('M247 324l5 -8M258 326l5 -8M418 335l5 -8M429 338l5 -8', '#f39c9c', 4.5);
+  o.love = '<g class="love">' + heart(128, 276, 1.2) + line('M117 246l-6 -12M136 243l5 -13M103 258l-10 -5', '#f5a3a6', 4) + '</g>';
+  // hats sit on the helmet, so the antenna hides while he wears one
+  function band(c, w, two) { return line('M217 218C262 118 470 112 517 222', c, w) + (two ? line('M223 234C268 138 464 132 511 238', c, w) : ''); }
+  o.hat = P('M206 214C214 118 300 66 402 74C486 80 548 118 590 178C560 176 534 170 516 168C524 186 526 200 524 216C460 130 270 128 206 214z', '', 'class="hatc"') +
+    P('M516 168C500 142 470 122 436 112C492 112 548 132 590 178C562 178 536 172 516 168z', '', 'class="hatd"') + band('#dfe6ec', 40) + band('#fff', 32) + E(594, 190, 25, 25, u('t'));
+  o.cap = P('M208 214C212 110 290 74 366 74C446 74 522 112 526 216C466 138 268 138 208 214z', '#3b82f6') + line('M366 78C352 100 350 118 352 146', '#2563c9', 4) +
+    P('M330 150C420 128 560 140 618 204C622 222 592 226 566 216C500 188 400 176 336 184C322 182 318 156 330 150z', '#2563c9') + line('M352 158C440 144 540 158 596 200', '#6ba4ff', 5, 'opacity=".7"') + E(366, 74, 13, 8, '#1d4fae') + heart(290, 128, 0.9, '#fff');
+  o.bday = '<g transform="rotate(4 366 150)">' + P('M366 -14L444 146C410 168 322 168 288 146z', '#ff5fa2') + P('M340 40L392 40L410 77C380 88 352 88 322 77zM304 113L428 113L444 146C410 168 322 168 288 146z', '#4ad0ff') + E(366, -16, 19, 19, u('y')) + '</g>';
+  o.towel = P('M512 196C536 190 552 214 550 268C536 280 522 276 512 262z', '#c3ced8') + '<g transform="translate(0 9)">' + band('#cfd9e2', 56) + band('#fff', 50) + band('#4a90e2', 5, 1) + '</g>' + E(521, 226, 27, 25, u('t')) + line('M512 214q10 10 6 24', '#c3ced8', 3);
+  o.tail = P('M528 214C556 214 576 240 574 290C560 300 548 294 540 280z', u('t'));
+  o.phones = '<g class="hpband">' + line('M196 262C176 74 556 74 538 278', '#566474', 17) + '</g>' + R(172, 236, 46, 104, 21, '#20262e') + R(166, 252, 20, 72, 10, '#39d0c0') + R(504, 252, 52, 112, 23, '#20262e') + R(538, 270, 21, 76, 10, '#39d0c0');
+  function drop(x, y) { return P('M' + x + ' ' + (y - 24) + 'q19 25 0 35q-19 -10 0 -35z', '#7cc8ff'); }
+  o.dr1 = drop(236, 196); o.dr2 = drop(496, 190); o.dr3 = drop(318, 176);
+  function mug(x, y) { return line('M' + (x + 74) + ' ' + (y + 24) + 'q34 0 30 26q-4 22 -34 20', '#e6ecf1', 10) + R(x, y, 78, 88, 13, u('m')) + E(x + 39, y + 6, 36, 8, '#6b4229') + heart(x + 39, y + 48, 0.95); }
+  o.steam = line('M0 0q-9 -14 0 -26q9 -14 0 -26', '#9fb0bf', 6);
+  o.fan = line('M112 452L104 400', '#8a5a3c', 11) + E(100, 352, 60, 60, '#ff9db0') + E(100, 352, 47, 47, '#ffc3cd') + heart(100, 350, 1.7) + paw(118, 452, -10, 0.8);
+  o.sip = mug(520, 446) + E(500, 506, 38, 26, u('w'), 'transform="rotate(-14 500 506)"') + paw(530, 500, 84, 0.8);
+  o.mug = mug(-6, 495);
+  o.desk = R(-30, 583, 764, 44, 10, u('k')) + R(-30, 583, 764, 10, 5, '#c08a63', 'opacity=".6"');
+  o.book = R(172, 434, 350, 150, 12, '#c9d3dc') + R(186, 426, 322, 152, 10, '#fff') + [212, 482].map(function (x) { return E(x, 440, 5, 5, '#d5dce2'); }).join('');
+  o.handL = E(168, 540, 40, 27, u('w'), 'transform="rotate(-24 168 540)"') + paw(200, 514, 70, 0.82);
+  o.pen = '<g transform="rotate(-41 232 470)">' + P('M232 470l22 -11v22z', '#f7dcb4') + P('M232 470l8 -4v8z', '#2a2f36') + R(252, 459, 92, 22, 3, '#f7bd3a') + R(252, 466, 92, 7, 0, '#ffd877') + R(340, 459, 20, 22, 6, '#ff9a9f') + '</g>' +
+    E(350, 474, 40, 26, u('w'), 'transform="rotate(20 350 474)"') + paw(302, 446, -62, 0.82);
+  o.two = '<g transform="translate(0 -38)">' + o.legL + o.legR + o.torso + o.head + o.open + o.face + P('M196 208C204 104 290 66 366 66C446 66 530 104 536 210C560 214 572 232 552 238C440 214 292 212 180 234C164 226 176 210 196 208z', u('y')) + R(346, 62, 40, 122, 16, '#ffe9a0') + '</g>';
+  o.table = R(712, 583, 142, 40, 9, u('k'));
+  o.ball = E(-42, 530, 49, 49, u('t')) + P('M-42 508l20 15l-8 24h-24l-8 -24z', '#20262e') + line('M-42 508v-24M-22 523l24 -8M-30 547l14 21M-54 547l-14 21M-62 523l-24 -8', '#20262e', 5) +
+    P('M-57 484q15 -6 30 0l-15 10zM1 503q8 14 6 30l-14 -10zM-85 503q-8 14 -6 30l14 -10zM-23 575q14 -6 22 -18l-19 3zM-61 575q-14 -6 -22 -18l19 3z', '#20262e');
+  o.ask = P('M580 -4C580 -30 600 -44 626 -44H706C732 -44 752 -30 752 -4V96C752 122 732 136 706 136H650C630 172 604 178 588 176C602 160 606 148 604 132C588 126 580 114 580 96z', '#ffb52e') +
+    line('M640 14C642 -16 696 -18 696 16C696 40 668 40 668 64', '#20262e', 17) + E(668, 98, 11, 11, '#20262e');
+  function note(x, y, c) { return line('M' + x + ' ' + y + 'v-74q16 22 40 24', c, 10) + E(x - 15, y, 20, 15, c, 'transform="rotate(-20 ' + (x - 15) + ' ' + y + ')"'); }
+  o.n1 = note(-20, 420, '#39d0c0'); o.n2 = note(690, 370, '#ffb52e'); o.n3 = note(740, 480, '#a9b8ff');
+  o.cake = R(566, 602, 220, 18, 9, '#c3ced8') + R(586, 508, 180, 98, 16, '#f7e3c1') + R(586, 552, 180, 15, 0, '#ff5fa2') +
+    P('M586 530V514q0 -30 30 -30H736q30 0 30 30v18q-10 16 -22 0q-12 -12 -24 4q-14 18 -28 0q-14 -14 -28 2q-14 14 -26 -2q-12 -14 -26 0q-14 12 -26 -8z', '#ff9fc0') + R(668, 428, 16, 58, 6, '#7cc8ff');
+  o.flick = P('M676 386q22 30 0 44q-22 -14 0 -44z', '#ffb52e');
+  o.shade = E(350, 622, 190, 13, '#0b0f14');
+  return o;
+}
+function dress() {   // put his parts on the pixel bot's skeleton: 1 pixel there = 39 units here
+  var o = robo('rx'), l = document.querySelectorAll('#bot [data-r]');
+  for (var i = 0; i < l.length; i++) {
+    var at = l[i].getAttribute('data-at');
+    l[i].innerHTML = '<g transform="translate(-.925 -4.861) scale(.0255)' + (at ? ' translate(' + at + ')' : '') + '">' +
+      l[i].getAttribute('data-r').split(' ').map(function (n) { return o[n]; }).join('') + '</g>';
+  }
+  $('rxDefs').innerHTML = o.defs;
+}
+dress();
 var SHAPE = { radeon: [28, 44, 104, 90, 34], arc: [28, 44, 104, 90, 34], gpu: [28, 44, 104, 90, 34],
   amd: [29, 44, 102, 90, 24], nvidia: [28, 44, 104, 90, 34], intel: [29, 44, 102, 90, 24], cpu: [29, 44, 102, 90, 24], claude: [30, 50, 100, 82, 28] };
 function drawBud(k) {
+  if (k === 'codex') return drawRobo();
   // Every moving part is its own layer, so the phone's graphics chip can move it without redrawing.
   var id = 'b' + (++budNo), t = TONE[k], q = SHAPE[k], x = q[0], y = q[1], w = q[2], h = q[3], r = q[4], cl = k === 'claude';
   function u(n) { return 'url(#' + id + n + ')'; }
@@ -904,6 +1038,13 @@ function drawBud(k) {
     layer('shut', P('M52 ' + ey + 'q8 7 16 0M92 ' + ey + 'q8 7 16 0', 'none', line)) + layer('drop', P('M122 54q8 11 0 15q-8-4 0-15z', '#8fd3ff')) + '</div>' +
     layer('zz', '<text x="122" y="38" font-size="15">z</text>') + layer('zz z2', '<text x="136" y="22" font-size="21">z</text>') + '</div>';
 }
+function drawRobo() {   // the same robot in the Crew's layers
+  var id = 'b' + (++budNo), o = robo(id);
+  function layer(c, inner) { return '<svg class="' + c + '" viewBox="0 0 160 164"><g transform="translate(-5.750 -2.400) scale(.245)">' + inner + '</g></svg>'; }
+  return '<div class="rig">' + layer('shade', '<defs>' + o.defs + '</defs>' + E(350, 624, 190, 24, '#05070a', 'opacity=".6"')) + '<div class="all">' +
+    layer('body', o.legL + o.legR + o.torso + o.head) + layer('aL', o.armL) + layer('aR', o.armR) + layer('look', o.face) + layer('open', o.open) + layer('shut', o.shut) +
+    layer('drop', o.dr2) + '</div>' + '<svg class="zz" viewBox="0 0 160 164"><text x="128" y="38" font-size="15">z</text></svg><svg class="zz z2" viewBox="0 0 160 164"><text x="142" y="22" font-size="21">z</text></svg></div>';
+}
 var SAYS = {
   cpu: { sleep: 'Zzz… nothing to do', '': 'Cruising along', busy: 'Working on it!', hard: 'Full power!' },
   gpu: { sleep: 'Napping. Got a game?', '': 'Pushing pixels', busy: 'Warming up!', hard: 'Maximum graphics!' },
@@ -926,13 +1067,14 @@ function crewOf(d) {
     mood: p >= 80 ? 'hard' : (p >= 35 ? 'busy' : (p < 4 ? 'sleep' : '')) });
   if (d.igpu) list[0].mini = gpuBud(d.igpu, 'igpu', (cpu.match(/ (?:w\/|with) (.+?)(?: Graphics)?$/) || [])[1]);
   if (g) list.push(gpuBud(g, 'gpu'));
-  if (d.claude) {
+  if (ai) {
     var c = clData || {}, a = null;
-    [c.five_hour, c.seven_day].forEach(function (w) {
-      if (w && !(w.resets_at && new Date(w.resets_at).getTime() <= Date.now())) a = Math.max(a || 0, Math.round(w.used));
-      else if (w && a === null) a = 0;
+    limitsOf(c).forEach(function (w) {
+      if (w.none) return;
+      if (!(w.resets_at && new Date(w.resets_at).getTime() <= Date.now())) a = Math.max(a || 0, Math.round(w.used));
+      else if (a === null) a = 0;
     });
-    list.push({ k: 'claude', job: 'claude', who: 'Claude' + (c.plan ? ' ' + c.plan : ''), st: a === null ? 'Loading limits…' : Math.max(0, 100 - a) + '% left',
+    list.push({ k: ai, job: 'claude', who: AI[ai] + (c.plan ? ' ' + c.plan : ''), st: a === null ? (clData ? 'No numbers yet' : 'Loading limits…') : Math.max(0, 100 - a) + '% left',
       mood: a >= 100 ? 'sleep' : (a >= 80 ? 'tired' : (a >= 60 ? 'busy' : '')) });
   }
   return list;
@@ -1059,8 +1201,8 @@ var RULES = [
   { k: 'ram', ic: '🧠', name: 'RAM almost full', how: 'beep + red banner', unit: ' %', step: 5, min: 50, max: 99, word: 'above' },
   { k: 'ssd_free_gb', ic: '💾', name: 'SSD space low', how: 'banner, once a day', unit: ' GB', step: 5, min: 5, max: 200, word: 'under' },
   { k: 'battery', ic: '🔋', name: 'Laptop battery low', how: 'beep + banner, on battery only', unit: ' %', step: 5, min: 5, max: 80, word: 'under' },
-  { k: 'claude_done', ic: '🎉', name: 'Claude finished a job', how: 'beep + banner, for jobs over 15 seconds', plain: true },
-  { k: 'birthday', ic: '🎂', name: 'Birthday', how: 'the Claude bot gets a cake', date: true }
+  { k: 'claude_done', ic: '🎉', name: 'Claude or Codex finished a job', how: 'beep + banner, for jobs over 15 seconds', plain: true },
+  { k: 'birthday', ic: '🎂', name: 'Birthday', how: 'the bot gets a cake', date: true }
 ];
 var settings = null, editing = 0; // editing: changes not yet saved on the PC
 function loadSettings() {

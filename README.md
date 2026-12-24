@@ -27,10 +27,12 @@ No cloud. No account. No ads. A **tiny Android app** plus one Python script on y
 - 🎛️ **Controls tab** *(new in v1.1)*: see what's playing (Spotify, YouTube…), play / pause / skip, volume slider, mute, plus Lock · Screenshot · Sleep · Shut down · Restart buttons
 - ✋ **Hold an app to close it** *(v1.1)*: long-press a frozen app in *Top apps* → **Close app**. Windows system processes are protected.
 - 🔔 **Alerts** *(v1.1)*: beep + vibrate + red banner when the GPU runs hot, RAM is full, the SSD is low or the laptop battery is low. Pick the limits in the Alerts tab.
-- 👾 **Crew tab** *(new in v1.2)*: your CPU, graphics card and Claude as little characters. They nap when idle, speed up under load and catch fire at full power. AMD, Intel and NVIDIA each get their own, and graphics built into the CPU get a mini one. Tap them!
+- 👾 **Crew tab** *(new in v1.2)*: your CPU, graphics card and Claude or Codex as little characters. They nap when idle, speed up under load and catch fire at full power. AMD, Intel and NVIDIA each get their own, and graphics built into the CPU get a mini one. Tap them!
 - 🤖 **Claude tab** *(new in v1.2, optional)*: see how much of your Claude 5-hour and weekly limits is left, with a little animated bot. It only appears if [Claude Code](https://claude.com/claude-code) is installed and signed in on the PC. It uses Claude Code's own `/usage` command, so PC Monitor never reads your Claude password or login key. Not an official Anthropic feature.
   - 📝 **The bot copies what Claude Code is doing on your PC**: he writes at a desk with a towel on his head while Claude works, waves when it needs your answer, plays football when it's finished and naps when it's closed. It only uses each session's busy / idle status, never your chats.
   - 🎧 He also dances to whatever is playing on the PC, sweats when it runs hot, changes hats through the day, and throws a party (with an optional beep) when a job is done.
+- 🔵 **Codex tab** *(new in v1.3, optional)*: the same for ChatGPT Codex (app, terminal or VS Code), with its own bot and the limits of your plan. The sidebar has room for one: it shows Claude or Codex, whichever is open on the PC. If both are open, the one that is working.
+  - 🔒 It only picks the limits and the "task started / finished" lines out of Codex's logs. Chat lines are skipped, your login file is never opened, and Codex is never started. So the numbers are from your last Codex use on that PC.
 - 🔍 **Finds your PC automatically** on Wi-Fi. No IP addresses to type.
 - 🔌 Works over **USB cable** too (no Wi-Fi needed)
 - 🔒 **Private**: stats never leave your network. Every time it starts, the PC asks which phone to allow. Nothing is saved.
@@ -151,6 +153,7 @@ The APK appears as `pcmonitor/PC-Monitor.apk`.
 - [x] 🎛️ Remote buttons: lock, sleep, volume, media controls *(v1.1)*
 - [x] 🔔 Alerts when the PC runs hot or RAM is full *(v1.1)*
 - [x] 🤖 Claude usage tab *(v1.2)*
+- [x] 🔵 ChatGPT Codex tab *(v1.3)*
 - [x] 👾 Crew tab with animated characters *(v1.2)*
 - [ ] 🎹 Stream Deck–style macro pad
 - [x] 🟥 AMD / Intel GPU stats *(v1.2)*
@@ -166,4 +169,4 @@ If this gave your old phone a second life, **please star the repo**. It helps ot
 
 MIT License © ManasTarare
 
-<sub>AMD and the AMD Arrow logo are trademarks of Advanced Micro Devices, Inc. NVIDIA and the NVIDIA logo are trademarks of NVIDIA Corporation. Claude is a trademark of Anthropic. They are used here only to show which hardware or service is in your PC, and are not covered by this project's MIT license. This is a fan project, not affiliated with or endorsed by any of these companies.</sub>
+<sub>AMD and the AMD Arrow logo are trademarks of Advanced Micro Devices, Inc. NVIDIA and the NVIDIA logo are trademarks of NVIDIA Corporation. Claude is a trademark of Anthropic. OpenAI, ChatGPT, Codex and the OpenAI logo are trademarks of OpenAI. They are used here only to show which hardware or service is in your PC, and are not covered by this project's MIT license. This is a fan project, not affiliated with or endorsed by any of these companies.</sub>
